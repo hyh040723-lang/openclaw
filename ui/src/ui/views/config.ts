@@ -16,11 +16,11 @@ import {
 import { analyzeConfigSchema, renderConfigForm, SECTION_META } from "./config-form.ts";
 
 const BORDER_RADIUS_LABELS: Record<BorderRadiusStop, string> = {
-  0: "None",
-  25: "Slight",
-  50: "Default",
-  75: "Round",
-  100: "Full",
+  0: "极简",
+  25: "轻微",
+  50: "默认",
+  75: "圆角",
+  100: "更圆",
 };
 
 export type ConfigProps = {
@@ -70,6 +70,7 @@ export type ConfigProps = {
   excludeSections?: string[];
   includeVirtualSections?: boolean;
   onRequestUpdate?: () => void;
+  onNavigateTab?: (tab: string) => void;
 };
 
 // SVG Icons for sidebar (Lucide-style)
@@ -357,75 +358,75 @@ type SectionCategory = {
 const SECTION_CATEGORIES: SectionCategory[] = [
   {
     id: "core",
-    label: "Core",
+    label: "基础",
     sections: [
-      { key: "env", label: "Environment" },
-      { key: "auth", label: "Authentication" },
-      { key: "update", label: "Updates" },
-      { key: "meta", label: "Meta" },
-      { key: "logging", label: "Logging" },
-      { key: "diagnostics", label: "Diagnostics" },
-      { key: "cli", label: "Cli" },
-      { key: "secrets", label: "Secrets" },
+      { key: "env", label: "环境" },
+      { key: "auth", label: "认证" },
+      { key: "update", label: "更新" },
+      { key: "meta", label: "信息" },
+      { key: "logging", label: "日志" },
+      { key: "diagnostics", label: "诊断" },
+      { key: "cli", label: "命令行" },
+      { key: "secrets", label: "密钥" },
     ],
   },
   {
     id: "ai",
-    label: "AI & Agents",
+    label: "AI 与助手",
     sections: [
-      { key: "agents", label: "Agents" },
-      { key: "models", label: "Models" },
-      { key: "skills", label: "Skills" },
-      { key: "tools", label: "Tools" },
-      { key: "memory", label: "Memory" },
-      { key: "session", label: "Session" },
+      { key: "agents", label: "助手" },
+      { key: "models", label: "模型" },
+      { key: "skills", label: "技能" },
+      { key: "tools", label: "工具" },
+      { key: "memory", label: "记忆" },
+      { key: "session", label: "会话" },
     ],
   },
   {
     id: "communication",
-    label: "Communication",
+    label: "消息",
     sections: [
-      { key: "channels", label: "Channels" },
-      { key: "messages", label: "Messages" },
-      { key: "broadcast", label: "Broadcast" },
-      { key: "talk", label: "Talk" },
-      { key: "audio", label: "Audio" },
+      { key: "channels", label: "渠道" },
+      { key: "messages", label: "消息" },
+      { key: "broadcast", label: "广播" },
+      { key: "talk", label: "语音" },
+      { key: "audio", label: "音频" },
     ],
   },
   {
     id: "automation",
-    label: "Automation",
+    label: "自动化",
     sections: [
-      { key: "commands", label: "Commands" },
-      { key: "hooks", label: "Hooks" },
-      { key: "bindings", label: "Bindings" },
-      { key: "cron", label: "Cron" },
-      { key: "approvals", label: "Approvals" },
-      { key: "plugins", label: "Plugins" },
+      { key: "commands", label: "命令" },
+      { key: "hooks", label: "钩子" },
+      { key: "bindings", label: "绑定" },
+      { key: "cron", label: "定时任务" },
+      { key: "approvals", label: "审批" },
+      { key: "plugins", label: "插件" },
     ],
   },
   {
     id: "infrastructure",
-    label: "Infrastructure",
+    label: "连接",
     sections: [
-      { key: "gateway", label: "Gateway" },
-      { key: "web", label: "Web" },
-      { key: "browser", label: "Browser" },
-      { key: "nodeHost", label: "NodeHost" },
-      { key: "canvasHost", label: "CanvasHost" },
-      { key: "discovery", label: "Discovery" },
-      { key: "media", label: "Media" },
+      { key: "gateway", label: "网关" },
+      { key: "web", label: "网页" },
+      { key: "browser", label: "浏览器" },
+      { key: "nodeHost", label: "Node 主机" },
+      { key: "canvasHost", label: "Canvas 主机" },
+      { key: "discovery", label: "发现" },
+      { key: "media", label: "媒体" },
       { key: "acp", label: "Acp" },
       { key: "mcp", label: "Mcp" },
     ],
   },
   {
     id: "appearance",
-    label: "Appearance",
+    label: "外观",
     sections: [
-      { key: "__appearance__", label: "Theme" },
-      { key: "ui", label: "UI" },
-      { key: "wizard", label: "Setup Wizard" },
+      { key: "__appearance__", label: "主题" },
+      { key: "ui", label: "界面" },
+      { key: "wizard", label: "引导流程" },
     ],
   },
 ];
@@ -564,17 +565,17 @@ function renderDiffValue(path: string, value: unknown, _uiHints: ConfigUiHints):
 
 type ThemeOption = { id: ThemeName; label: string; description: string; icon: TemplateResult };
 const THEME_OPTIONS: ThemeOption[] = [
-  { id: "claw", label: "Claw", description: "Chroma family", icon: icons.zap },
-  { id: "knot", label: "Knot", description: "Black & red", icon: icons.link },
-  { id: "dash", label: "Dash", description: "Chocolate blueprint", icon: icons.barChart },
+  { id: "claw", label: "经典", description: "均衡的深浅配色", icon: icons.zap },
+  { id: "knot", label: "夜幕", description: "更纯粹的深色界面", icon: icons.link },
+  { id: "dash", label: "纸感", description: "更柔和的浅色界面", icon: icons.barChart },
 ];
 
 function renderAppearanceSection(props: ConfigProps) {
   return html`
     <div class="settings-appearance">
       <div class="settings-appearance__section">
-        <h3 class="settings-appearance__heading">Theme</h3>
-        <p class="settings-appearance__hint">Choose a theme family.</p>
+        <h3 class="settings-appearance__heading">主题</h3>
+        <p class="settings-appearance__hint">选择你喜欢的界面风格。</p>
         <div class="settings-theme-grid">
           ${THEME_OPTIONS.map(
             (opt) => html`
@@ -606,8 +607,8 @@ function renderAppearanceSection(props: ConfigProps) {
       </div>
 
       <div class="settings-appearance__section">
-        <h3 class="settings-appearance__heading">Roundness</h3>
-        <p class="settings-appearance__hint">Adjust corner radius across the UI.</p>
+        <h3 class="settings-appearance__heading">圆角</h3>
+        <p class="settings-appearance__hint">调整页面卡片和按钮的圆角程度。</p>
         <div class="settings-roundness">
           <div class="settings-roundness__options">
             ${BORDER_RADIUS_STOPS.map(
@@ -630,25 +631,25 @@ function renderAppearanceSection(props: ConfigProps) {
       </div>
 
       <div class="settings-appearance__section">
-        <h3 class="settings-appearance__heading">Connection</h3>
+        <h3 class="settings-appearance__heading">连接信息</h3>
         <div class="settings-info-grid">
           <div class="settings-info-row">
-            <span class="settings-info-row__label">Gateway</span>
+            <span class="settings-info-row__label">网关</span>
             <span class="settings-info-row__value mono">${props.gatewayUrl || "-"}</span>
           </div>
           <div class="settings-info-row">
-            <span class="settings-info-row__label">Status</span>
+            <span class="settings-info-row__label">状态</span>
             <span class="settings-info-row__value">
               <span
                 class="settings-status-dot ${props.connected ? "settings-status-dot--ok" : ""}"
               ></span>
-              ${props.connected ? "Connected" : "Offline"}
+              ${props.connected ? "已连接" : "未连接"}
             </span>
           </div>
           ${props.assistantName
             ? html`
                 <div class="settings-info-row">
-                  <span class="settings-info-row__label">Assistant</span>
+                  <span class="settings-info-row__label">当前助手</span>
                   <span class="settings-info-row__value">${props.assistantName}</span>
                 </div>
               `
@@ -656,6 +657,189 @@ function renderAppearanceSection(props: ConfigProps) {
         </div>
       </div>
     </div>
+  `;
+}
+
+type SettingsLandingCard = {
+  kind: "primary" | "advanced";
+  eyebrow: string;
+  title: string;
+  description: string;
+  meta: string;
+  icon: TemplateResult;
+  actionLabel: string;
+  onClick: () => void;
+};
+
+function renderSettingsLanding(props: ConfigProps): TemplateResult {
+  const themeLabel =
+    props.theme === "dash" ? "纸感" : props.theme === "knot" ? "夜幕" : "经典";
+  const cards: SettingsLandingCard[] = [
+    {
+      kind: "primary",
+      eyebrow: "常用",
+      title: "外观与主题",
+      description: "调整主题、界面风格和圆角，让 Discover 更符合你的使用习惯。",
+      meta: `当前风格：${themeLabel}`,
+      icon: sidebarIcons.__appearance__,
+      actionLabel: "打开外观",
+      onClick: () => props.onNavigateTab?.("appearance"),
+    },
+    {
+      kind: "primary",
+      eyebrow: "常用",
+      title: "消息与通知",
+      description: "管理消息渠道、通知方式和语音相关设置。",
+      meta: props.connected ? "已连接到当前网关" : "等待连接后可同步消息设置",
+      icon: sidebarIcons.messages,
+      actionLabel: "打开消息",
+      onClick: () => props.onNavigateTab?.("communications"),
+    },
+    {
+      kind: "primary",
+      eyebrow: "核心",
+      title: "模型与连接",
+      description: "管理默认模型、助手能力和当前连接状态。",
+      meta: props.assistantName ? `当前助手：${props.assistantName}` : "可管理模型与助手能力",
+      icon: sidebarIcons.agents,
+      actionLabel: "打开模型与助手",
+      onClick: () => props.onNavigateTab?.("aiAgents"),
+    },
+    {
+      kind: "primary",
+      eyebrow: "效率",
+      title: "自动化",
+      description: "设置命令、钩子和自动任务，让常见流程自动执行。",
+      meta: "适合整理日程、提醒和重复任务",
+      icon: sidebarIcons.cron,
+      actionLabel: "打开自动化",
+      onClick: () => props.onNavigateTab?.("automation"),
+    },
+    {
+      kind: "primary",
+      eyebrow: "账户",
+      title: "设备与账户",
+      description: "查看网关、浏览器、设备和账户相关连接能力。",
+      meta: props.gatewayUrl ? `网关：${props.gatewayUrl}` : "可配置网关和设备连接",
+      icon: sidebarIcons.gateway,
+      actionLabel: "打开设备与连接",
+      onClick: () => props.onNavigateTab?.("infrastructure"),
+    },
+    {
+      kind: "advanced",
+      eyebrow: "高级",
+      title: "原始配置与环境",
+      description: "查看更完整的配置项、环境设置和原始配置内容。",
+      meta: props.valid === false ? "当前配置需要关注" : "适合需要更细致控制的场景",
+      icon: sidebarIcons.env,
+      actionLabel: "进入高级设置",
+      onClick: () => props.onSectionChange("env"),
+    },
+    {
+      kind: "advanced",
+      eyebrow: "高级",
+      title: "系统信息与更新",
+      description: "查看版本、更新、诊断和日志等系统级信息。",
+      meta: props.version ? `当前版本 v${props.version}` : "本地界面信息",
+      icon: sidebarIcons.update,
+      actionLabel: "查看系统信息",
+      onClick: () => props.onSectionChange("update"),
+    },
+  ];
+  const primaryCards = cards.filter((card) => card.kind === "primary");
+  const advancedCards = cards.filter((card) => card.kind === "advanced");
+
+  return html`
+    <section class="settings-home">
+      <div class="settings-home__hero">
+        <div>
+          <div class="settings-home__kicker">Discover</div>
+          <h2 class="settings-home__title">设置</h2>
+          <p class="settings-home__subtitle">
+            先从最常用的设置开始，复杂能力继续保留在更深一层。
+          </p>
+        </div>
+        <div class="settings-home__status">
+          <span class="settings-home__pill ${props.connected ? "is-connected" : ""}">
+            ${props.connected ? "已连接" : "未连接"}
+          </span>
+          <span class="settings-home__meta">${props.version ? `版本 v${props.version}` : "本地界面"}</span>
+        </div>
+      </div>
+
+      <div class="settings-home__quick">
+        <div class="settings-home__quick-item">
+          <span class="settings-home__quick-label">常用设置</span>
+          <span class="settings-home__quick-value">主题、模型、消息和自动化</span>
+        </div>
+        <div class="settings-home__quick-item">
+          <span class="settings-home__quick-label">当前连接</span>
+          <span class="settings-home__quick-value">${props.connected ? "已连接，可直接调整设置" : "未连接，部分设置稍后同步"}</span>
+        </div>
+        <div class="settings-home__quick-item">
+          <span class="settings-home__quick-label">高级内容</span>
+          <span class="settings-home__quick-value">原始配置、环境、诊断与系统信息</span>
+        </div>
+      </div>
+
+      <div class="settings-home__section">
+        <div class="settings-home__section-head">
+          <div class="settings-home__section-title">常用设置</div>
+          <div class="settings-home__section-subtitle">先从日常会用到的项目开始，不需要理解底层配置。</div>
+        </div>
+        <div class="settings-home__grid">
+          ${primaryCards.map(
+            (card) => html`
+              <button class="settings-home__card" type="button" @click=${card.onClick}>
+                <span class="settings-home__card-icon" aria-hidden="true">${card.icon}</span>
+                <span class="settings-home__card-copy">
+                  <span class="settings-home__eyebrow">${card.eyebrow}</span>
+                  <span class="settings-home__card-title">${card.title}</span>
+                  <span class="settings-home__card-description">${card.description}</span>
+                </span>
+                <span class="settings-home__card-footer">
+                  <span class="settings-home__card-meta">${card.meta}</span>
+                  <span class="settings-home__card-action">${card.actionLabel}</span>
+                </span>
+              </button>
+            `,
+          )}
+        </div>
+      </div>
+
+      <details class="settings-home__advanced">
+        <summary class="settings-home__advanced-summary">
+          <span>高级设置</span>
+          <span class="settings-home__advanced-hint">原始配置、环境、更新与诊断</span>
+        </summary>
+        <div class="settings-home__advanced-body">
+          <div class="settings-home__section-head">
+            <div class="settings-home__section-title">高级设置</div>
+            <div class="settings-home__section-subtitle">
+              保留完整能力，但默认不在首屏展开，避免普通用户一上来面对复杂配置。
+            </div>
+          </div>
+          <div class="settings-home__grid settings-home__grid--advanced">
+            ${advancedCards.map(
+              (card) => html`
+                <button class="settings-home__card settings-home__card--advanced" type="button" @click=${card.onClick}>
+                  <span class="settings-home__card-icon" aria-hidden="true">${card.icon}</span>
+                  <span class="settings-home__card-copy">
+                    <span class="settings-home__eyebrow">${card.eyebrow}</span>
+                    <span class="settings-home__card-title">${card.title}</span>
+                    <span class="settings-home__card-description">${card.description}</span>
+                  </span>
+                  <span class="settings-home__card-footer">
+                    <span class="settings-home__card-meta">${card.meta}</span>
+                    <span class="settings-home__card-action">${card.actionLabel}</span>
+                  </span>
+                </button>
+              `,
+            )}
+          </div>
+        </div>
+      </details>
+    </section>
   `;
 }
 
@@ -732,7 +916,7 @@ export function renderConfig(props: ConfigProps) {
     .map((k) => ({ key: k, label: k.charAt(0).toUpperCase() + k.slice(1) }));
 
   const otherCategory: SectionCategory | null =
-    extraSections.length > 0 ? { id: "other", label: "Other", sections: extraSections } : null;
+    extraSections.length > 0 ? { id: "other", label: "其他", sections: extraSections } : null;
 
   const isVirtualSection =
     includeVirtualSections &&
@@ -753,7 +937,7 @@ export function renderConfig(props: ConfigProps) {
   const effectiveSubsection = null;
 
   const topTabs = [
-    { key: null as string | null, label: props.navRootLabel ?? "Settings" },
+    { key: null as string | null, label: props.navRootLabel ?? "设置" },
     ...[...visibleCategories, ...(otherCategory ? [otherCategory] : [])].flatMap((cat) =>
       cat.sections.map((s) => ({ key: s.key, label: s.label })),
     ),
@@ -782,32 +966,36 @@ export function renderConfig(props: ConfigProps) {
     formMode === "form" &&
     props.activeSection === null &&
     Boolean(include?.has("__appearance__"));
+  const showSettingsLanding =
+    !props.navRootLabel && formMode === "form" && props.activeSection === null;
+  const showTopActions = !showSettingsLanding;
+  const showPrimaryConfigActions = showTopActions || hasChanges;
 
   return html`
     <div class="config-layout">
       <main class="config-main">
         <div class="config-actions">
           <div class="config-actions__left">
-            ${showModeToggle
+            ${showModeToggle && showTopActions
               ? html`
                   <div class="config-mode-toggle">
                     <button
                       class="config-mode-toggle__btn ${formMode === "form" ? "active" : ""}"
                       ?disabled=${props.schemaLoading || !props.schema}
-                      title=${formUnsafe ? "Form view can't safely edit some fields" : ""}
+                      title=${formUnsafe ? "部分字段不适合在表单里直接编辑" : ""}
                       @click=${() => props.onFormModeChange("form")}
                     >
-                      Form
+                      表单
                     </button>
                     <button
                       class="config-mode-toggle__btn ${formMode === "raw" ? "active" : ""}"
                       ?disabled=${!rawAvailable}
                       title=${rawAvailable
-                        ? "Edit raw JSON/JSON5 config"
-                        : "Raw mode unavailable for this snapshot"}
+                        ? "直接编辑原始 JSON/JSON5 配置"
+                        : "当前快照暂不支持原始模式"}
                       @click=${() => props.onFormModeChange("raw")}
                     >
-                      Raw
+                      原始
                     </button>
                   </div>
                 `
@@ -816,48 +1004,54 @@ export function renderConfig(props: ConfigProps) {
               ? html`
                   <span class="config-changes-badge"
                     >${formMode === "raw"
-                      ? "Unsaved changes"
-                      : `${diff.length} unsaved change${diff.length !== 1 ? "s" : ""}`}</span
+                      ? "有未保存的修改"
+                      : `有 ${diff.length} 处未保存修改`}</span
                   >
                 `
-              : html` <span class="config-status muted">No changes</span> `}
+              : html` <span class="config-status muted">暂无修改</span> `}
           </div>
           <div class="config-actions__right">
-            ${!rawAvailable
+            ${!rawAvailable && showTopActions
               ? html`
                   <span class="config-status muted"
-                    >Raw mode disabled (snapshot cannot safely round-trip raw text).</span
+                    >当前快照无法安全回写原始文本，已停用原始模式。</span
                   >
                 `
               : nothing}
-            ${props.onOpenFile
+            ${props.onOpenFile && showTopActions
               ? html`
                   <button
                     class="btn btn--sm"
-                    title=${props.configPath ? `Open ${props.configPath}` : "Open config file"}
+                    title=${props.configPath ? `打开 ${props.configPath}` : "打开配置文件"}
                     @click=${props.onOpenFile}
                   >
-                    ${icons.fileText} Open
+                    ${icons.fileText} 打开
                   </button>
                 `
               : nothing}
             <button class="btn btn--sm" ?disabled=${props.loading} @click=${props.onReload}>
-              ${props.loading ? "Loading…" : "Reload"}
+              ${props.loading ? "加载中…" : showSettingsLanding ? "刷新设置" : "重新加载"}
             </button>
-            <button class="btn btn--sm primary" ?disabled=${!canSave} @click=${props.onSave}>
-              ${props.saving ? "Saving…" : "Save"}
-            </button>
-            <button class="btn btn--sm" ?disabled=${!canApply} @click=${props.onApply}>
-              ${props.applying ? "Applying…" : "Apply"}
-            </button>
-            <button class="btn btn--sm" ?disabled=${!canUpdate} @click=${props.onUpdate}>
-              ${props.updating ? "Updating…" : "Update"}
-            </button>
+            ${showPrimaryConfigActions
+              ? html`<button class="btn btn--sm primary" ?disabled=${!canSave} @click=${props.onSave}>
+                  ${props.saving ? "保存中…" : "保存"}
+                </button>
+                <button class="btn btn--sm" ?disabled=${!canApply} @click=${props.onApply}>
+                  ${props.applying ? "应用中…" : "应用"}
+                </button>`
+              : nothing}
+            ${showTopActions
+              ? html`<button class="btn btn--sm" ?disabled=${!canUpdate} @click=${props.onUpdate}>
+                  ${props.updating ? "更新中…" : "更新"}
+                </button>`
+              : nothing}
           </div>
         </div>
 
-        <div class="config-top-tabs">
-          ${formMode === "form"
+        ${showSettingsLanding
+          ? nothing
+          : html`<div class="config-top-tabs">
+              ${formMode === "form"
             ? html`
                 <div class="config-search config-search--top">
                   <div class="config-search__input-row">
@@ -874,8 +1068,8 @@ export function renderConfig(props: ConfigProps) {
                     <input
                       type="text"
                       class="config-search__input"
-                      placeholder="Search settings..."
-                      aria-label="Search settings"
+                      placeholder="搜索设置项…"
+                      aria-label="搜索设置项"
                       .value=${props.searchQuery}
                       @input=${(e: Event) =>
                         props.onSearchChange((e.target as HTMLInputElement).value)}
@@ -884,7 +1078,7 @@ export function renderConfig(props: ConfigProps) {
                       ? html`
                           <button
                             class="config-search__clear"
-                            aria-label="Clear search"
+                            aria-label="清空搜索"
                             @click=${() => props.onSearchChange("")}
                           >
                             ×
@@ -896,7 +1090,7 @@ export function renderConfig(props: ConfigProps) {
               `
             : nothing}
 
-          <div class="config-top-tabs__scroller" role="tablist" aria-label="Settings sections">
+          <div class="config-top-tabs__scroller" role="tablist" aria-label="设置分组">
             ${topTabs.map(
               (tab) => html`
                 <button
@@ -911,7 +1105,7 @@ export function renderConfig(props: ConfigProps) {
               `,
             )}
           </div>
-        </div>
+        </div>`}
 
         ${validity === "invalid" && !cvs.validityDismissed
           ? html`
@@ -934,7 +1128,7 @@ export function renderConfig(props: ConfigProps) {
                   <line x1="12" y1="17" x2="12.01" y2="17"></line>
                 </svg>
                 <span class="config-validity-warning__text"
-                  >Your configuration is invalid. Some settings may not work as expected.</span
+                  >当前配置存在问题，部分设置可能无法正常生效。</span
                 >
                 <button
                   class="btn btn--sm"
@@ -943,7 +1137,7 @@ export function renderConfig(props: ConfigProps) {
                     requestUpdate();
                   }}
                 >
-                  Don't remind again
+                  不再提醒
                 </button>
               </div>
             `
@@ -954,7 +1148,7 @@ export function renderConfig(props: ConfigProps) {
           ? html`
               <details class="config-diff">
                 <summary class="config-diff__summary">
-                  <span>View ${diff.length} pending change${diff.length !== 1 ? "s" : ""}</span>
+                  <span>查看 ${diff.length} 处待应用修改</span>
                   <svg
                     class="config-diff__chevron"
                     viewBox="0 0 24 24"
@@ -986,7 +1180,7 @@ export function renderConfig(props: ConfigProps) {
               </details>
             `
           : nothing}
-        ${activeSectionMeta && formMode === "form"
+        ${activeSectionMeta && formMode === "form" && !showSettingsLanding
           ? html`
               <div class="config-section-hero">
                 <div class="config-section-hero__icon">
@@ -1006,7 +1200,7 @@ export function renderConfig(props: ConfigProps) {
                         class="config-env-peek-btn ${envSensitiveVisible
                           ? "config-env-peek-btn--active"
                           : ""}"
-                        title=${envSensitiveVisible ? "Hide env values" : "Reveal env values"}
+                        title=${envSensitiveVisible ? "隐藏环境变量值" : "显示环境变量值"}
                         @click=${() => {
                           cvs.envRevealed = !cvs.envRevealed;
                           requestUpdate();
@@ -1025,7 +1219,7 @@ export function renderConfig(props: ConfigProps) {
                           <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                           <circle cx="12" cy="12" r="3"></circle>
                         </svg>
-                        Peek
+                        查看
                       </button>
                     `
                   : nothing}
@@ -1034,7 +1228,9 @@ export function renderConfig(props: ConfigProps) {
           : nothing}
         <!-- Form content -->
         <div class="config-content">
-          ${props.activeSection === "__appearance__"
+          ${showSettingsLanding
+            ? renderSettingsLanding(props)
+            : props.activeSection === "__appearance__"
             ? includeVirtualSections
               ? renderAppearanceSection(props)
               : nothing
@@ -1045,7 +1241,7 @@ export function renderConfig(props: ConfigProps) {
                     ? html`
                         <div class="config-loading">
                           <div class="config-loading__spinner"></div>
-                          <span>Loading schema…</span>
+                          <span>加载配置结构…</span>
                         </div>
                       `
                     : renderConfigForm({
@@ -1079,26 +1275,25 @@ export function renderConfig(props: ConfigProps) {
                     ${formUnsafe
                       ? html`
                           <div class="callout info" style="margin-bottom: 12px">
-                            Your config contains fields the form editor can't safely represent. Use
-                            Raw mode to edit those entries.
+                            当前配置包含不适合表单安全表示的字段，请切换到原始模式进行编辑。
                           </div>
                         `
                       : nothing}
                     <div class="field config-raw-field">
                       <span style="display:flex;align-items:center;gap:8px;">
-                        Raw config (JSON/JSON5)
+                        原始配置（JSON/JSON5）
                         ${sensitiveCount > 0
                           ? html`
                               <span class="pill pill--sm"
-                                >${sensitiveCount} secret${sensitiveCount === 1 ? "" : "s"}
-                                ${blurred ? "redacted" : "visible"}</span
+                                >${sensitiveCount} 个敏感值
+                                ${blurred ? "已隐藏" : "可见"}</span
                               >
                               <button
                                 class="btn btn--icon config-raw-toggle ${blurred ? "" : "active"}"
                                 title=${blurred
-                                  ? "Reveal sensitive values"
-                                  : "Hide sensitive values"}
-                                aria-label="Toggle raw config redaction"
+                                  ? "显示敏感值"
+                                  : "隐藏敏感值"}
+                                aria-label="切换原始配置里的敏感值显示"
                                 aria-pressed=${!blurred}
                                 @click=${() => {
                                   cvs.rawRevealed = !cvs.rawRevealed;
@@ -1113,13 +1308,12 @@ export function renderConfig(props: ConfigProps) {
                       ${blurred
                         ? html`
                             <div class="callout info" style="margin-top: 12px">
-                              ${sensitiveCount} sensitive value${sensitiveCount === 1 ? "" : "s"}
-                              hidden. Use the reveal button above to edit the raw config.
+                              已隐藏 ${sensitiveCount} 个敏感值。点击上方按钮后可直接编辑原始配置。
                             </div>
                           `
                         : html`
                             <textarea
-                              placeholder="Raw config (JSON/JSON5)"
+                              placeholder="原始配置（JSON/JSON5）"
                               .value=${props.raw}
                               @input=${(e: Event) => {
                                 props.onRawChange((e.target as HTMLTextAreaElement).value);

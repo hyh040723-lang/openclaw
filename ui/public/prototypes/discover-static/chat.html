@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover · 对话原型</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="page-chat">
+    <div class="prototype-app">
+      <aside class="prototype-sidebar">
+        <div class="prototype-brand">
+          <div class="prototype-brand__logo">D</div>
+          <div class="prototype-brand__name">Discover</div>
+        </div>
+        <nav class="prototype-nav">
+          <a class="prototype-nav__item is-active" href="./chat.html">
+            <div class="prototype-nav__icon">聊</div>
+            <div class="prototype-nav__label">对话</div>
+          </a>
+          <a class="prototype-nav__item" href="./skills.html">
+            <div class="prototype-nav__icon">技</div>
+            <div class="prototype-nav__label">技能</div>
+          </a>
+          <a class="prototype-nav__item" href="./settings.html">
+            <div class="prototype-nav__icon">设</div>
+            <div class="prototype-nav__label">设置</div>
+          </a>
+        </nav>
+      </aside>
+
+      <section class="prototype-main">
+        <header class="prototype-topbar">
+          <div>
+            <div class="prototype-topbar__title">对话</div>
+            <div class="prototype-topbar__subtitle">打开就能开始，不需要理解复杂结构。</div>
+          </div>
+          <div class="prototype-pill">模型 · GPT-5.4</div>
+        </header>
+
+        <main class="prototype-main__content prototype-main__content--chat">
+          <input class="agent-room-state" type="radio" name="agent-room-state" id="state-idle" />
+          <input
+            class="agent-room-state"
+            type="radio"
+            name="agent-room-state"
+            id="state-working"
+            checked
+          />
+          <input
+            class="agent-room-state"
+            type="radio"
+            name="agent-room-state"
+            id="state-waiting"
+          />
+          <input
+            class="agent-room-state"
+            type="radio"
+            name="agent-room-state"
+            id="state-sleeping"
+          />
+          <input class="agent-room-state" type="radio" name="agent-room-state" id="state-done" />
+
+          <div class="chat-layout">
+            <section class="hero-card">
+              <div class="hero-card__head">
+                <div class="agent">
+                  <div class="agent-avatar">林</div>
+                  <div>
+                    <div class="agent__name">林七</div>
+                    <div class="agent__status">在线 · 随时帮你整理、执行和推进任务</div>
+                  </div>
+                </div>
+                <div class="hero-actions">
+                  <button class="ghost-button" type="button">新对话</button>
+                  <button class="ghost-button" type="button">查看最近对话</button>
+                </div>
+              </div>
+
+              <div class="hero-card__composer">
+                <div class="hero-card__composer-label">告诉林七你想做什么</div>
+                <textarea class="hero-card__textarea" placeholder="和林七说点什么，比如：帮我整理今天要推进的 3 件事"></textarea>
+                <div class="hero-card__foot">
+                  <div class="chip-row">
+                    <button class="chip" type="button">整理今天的任务</button>
+                    <button class="chip" type="button">总结刚刚的内容</button>
+                    <button class="chip" type="button">帮我规划下一步</button>
+                  </div>
+                  <button class="button" type="button">发送</button>
+                </div>
+              </div>
+
+              <div class="section-card conversation-panel">
+                <div class="conversation-panel__head">
+                  <div>
+                    <div class="section-title">林七的工作区</div>
+                    <div class="conversation-panel__sub">林七正在陪你处理这个话题，会把当前思路和结果留在这里。</div>
+                  </div>
+                  <div class="prototype-pill">当前任务进行中</div>
+                </div>
+                <div class="conversation-stack" style="margin-top: 14px">
+                  <div class="message-card is-assistant">
+                    <div class="message-card__meta">林七 · 刚刚</div>
+                    <div>我已经在这儿了。你可以直接告诉我今天想推进什么，或者把一段内容交给我整理。</div>
+                  </div>
+                  <div class="message-card is-user">
+                    <div class="message-card__meta">你 · 刚刚</div>
+                    <div>先帮我整理今天最重要的三件事。</div>
+                  </div>
+                  <div class="message-card is-assistant">
+                    <div class="message-card__meta">林七 · 刚刚</div>
+                    <div>可以。我会先帮你拆成“必须完成 / 可以推进 / 适合明天继续”三层，这样你会更容易开始。</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="agent-room-widget">
+            <div class="agent-room-widget__head">
+              <div class="agent-room-widget__identity">
+                <div class="agent-room-widget__mini-avatar">林</div>
+                <div class="section-title">林七</div>
+                <div class="agent-room-widget__sub">
+                  <span class="state-copy state-copy--idle">在旁边轻松待命</span>
+                  <span class="state-copy state-copy--working">正在帮你处理事情</span>
+                  <span class="state-copy state-copy--waiting">等你下一句</span>
+                  <span class="state-copy state-copy--sleeping">正在休息</span>
+                  <span class="state-copy state-copy--done">刚刚帮你做完</span>
+                </div>
+              </div>
+              <div class="prototype-pill agent-room-widget__badge">
+                <span class="state-copy state-copy--idle">轻松待命</span>
+                <span class="state-copy state-copy--working">正在处理</span>
+                <span class="state-copy state-copy--waiting">等待你说</span>
+                <span class="state-copy state-copy--sleeping">休息中</span>
+                <span class="state-copy state-copy--done">刚完成</span>
+              </div>
+            </div>
+
+            <div class="agent-room-widget__scene">
+              <div class="agent-room-widget__sky"></div>
+              <div class="agent-room-widget__floor"></div>
+              <div class="agent-room-widget__rug"></div>
+              <div class="agent-room-widget__wall-frame"></div>
+              <div class="agent-room-widget__wall-notes"></div>
+              <div class="agent-room-widget__shelf agent-room-widget__shelf--left"></div>
+              <div class="agent-room-widget__shelf agent-room-widget__shelf--right"></div>
+              <div class="agent-room-widget__divider"></div>
+
+              <div class="room-area room-area--rest">
+                <div class="room-area__label">放松一下</div>
+                <div class="room-area__bubble">我在这儿等你</div>
+                <div class="room-area__sofa"></div>
+                <div class="room-area__lamp"></div>
+                <div class="room-area__plant"></div>
+                <div class="room-area__table"></div>
+              </div>
+
+              <div class="room-area room-area--work">
+                <div class="room-area__label">专心处理</div>
+                <div class="room-area__bubble">正在替你整理</div>
+                <div class="room-area__desk"></div>
+                <div class="room-area__screen"></div>
+                <div class="room-area__chair"></div>
+                <div class="room-agent">
+                  <div class="room-agent__shadow"></div>
+                  <div class="room-agent__hair"></div>
+                  <div class="room-agent__face"></div>
+                  <div class="room-agent__eyes"></div>
+                  <div class="room-agent__headset"></div>
+                  <div class="room-agent__body"></div>
+                  <div class="room-agent__cape"></div>
+                </div>
+              </div>
+
+              <div class="room-area room-area--sleep">
+                <div class="room-area__label">安静休息</div>
+                <div class="room-area__bed"></div>
+                <div class="room-area__pillow"></div>
+                <div class="room-area__blanket"></div>
+                <div class="room-area__moon"></div>
+              </div>
+
+              <div class="room-area room-area--game">
+                <div class="room-area__label">轻松待机</div>
+                <div class="room-area__arcade"></div>
+                <div class="room-area__stool"></div>
+              </div>
+            </div>
+
+            <div class="agent-room-widget__controls">
+              <label class="chip" for="state-idle">idle</label>
+              <label class="chip" for="state-working">working</label>
+              <label class="chip" for="state-waiting">waiting</label>
+              <label class="chip" for="state-sleeping">sleeping</label>
+              <label class="chip" for="state-done">done</label>
+            </div>
+
+            <div class="agent-room-widget__zone-status">
+              <div class="zone-pill zone-pill--rest">我在等你</div>
+              <div class="zone-pill zone-pill--work">我在处理</div>
+              <div class="zone-pill zone-pill--sleep">我在休息</div>
+              <div class="zone-pill zone-pill--game">我在放松</div>
+            </div>
+
+            <div class="agent-room-widget__status">
+              <div class="recent-card">
+                <div class="recent-card__title">此刻的林七</div>
+                <div class="recent-card__meta">
+                  <span class="state-copy state-copy--idle">没有新任务时，它会轻松待命，随时准备回应你。</span>
+                  <span class="state-copy state-copy--working">它已经进入专注状态，正在替你整理和推进当前这件事。</span>
+                  <span class="state-copy state-copy--waiting">它在等你下一句，不催促你，但一直在线。</span>
+                  <span class="state-copy state-copy--sleeping">当事情停下来，它会安静休息，让这个助手更像一个真实存在。</span>
+                  <span class="state-copy state-copy--done">刚刚完成一件事后，它会回到放松状态，像是在陪你收尾。</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </main>
+      </section>
+    </div>
+  </body>
+  </html>

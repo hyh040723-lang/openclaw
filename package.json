@@ -1,7 +1,7 @@
 {
-  "name": "openclaw",
+  "name": "discover",
   "version": "2026.4.4",
-  "description": "Multi-channel AI gateway with extensible messaging integrations",
+  "description": "Discover desktop agent app",
   "keywords": [],
   "homepage": "https://github.com/openclaw/openclaw#readme",
   "bugs": {

@@ -62,11 +62,40 @@ export type SkillsProps = {
 
 type StatusTabDef = { id: SkillsStatusFilter; label: string };
 
+type SkillShowcaseCard = {
+  title: string;
+  description: string;
+  hint: string;
+};
+
 const STATUS_TABS: StatusTabDef[] = [
-  { id: "all", label: "All" },
-  { id: "ready", label: "Ready" },
-  { id: "needs-setup", label: "Needs Setup" },
-  { id: "disabled", label: "Disabled" },
+  { id: "all", label: "全部" },
+  { id: "ready", label: "可用" },
+  { id: "needs-setup", label: "待配置" },
+  { id: "disabled", label: "已停用" },
+];
+
+const SHOWCASE_CARDS: SkillShowcaseCard[] = [
+  {
+    title: "内容总结",
+    description: "把长内容整理成重点摘要，快速抓住结论。",
+    hint: "适合会议记录、网页内容和长对话。",
+  },
+  {
+    title: "文案生成",
+    description: "帮你起草说明、回复、清单和更自然的表达。",
+    hint: "适合日常沟通和快速出稿。",
+  },
+  {
+    title: "任务执行",
+    description: "接住你的目标，拆成步骤并持续推进。",
+    hint: "适合待办整理、任务分解和跟进提醒。",
+  },
+  {
+    title: "信息整理",
+    description: "把零散信息归纳成结构化结果，减少来回翻找。",
+    hint: "适合资料汇总、状态梳理和阶段复盘。",
+  },
 ];
 
 function skillMatchesStatus(skill: SkillStatusEntry, status: SkillsStatusFilter): boolean {
@@ -124,116 +153,210 @@ export function renderSkills(props: SkillsProps) {
   const detailSkill = props.detailKey
     ? (skills.find((s) => s.skillKey === props.detailKey) ?? null)
     : null;
+  const featuredSkills = skills.filter((skill) => !skill.disabled && skill.eligible).slice(0, 6);
 
   return html`
-    <section class="card">
-      <div class="row" style="justify-content: space-between;">
-        <div>
-          <div class="card-title">Skills</div>
-          <div class="card-sub">Installed skills and their status.</div>
-        </div>
-        <button
-          class="btn"
-          ?disabled=${props.loading || !props.connected}
-          @click=${props.onRefresh}
-        >
-          ${props.loading ? "Loading\u2026" : "Refresh"}
-        </button>
-      </div>
-
-      <div class="agent-tabs" style="margin-top: 14px;">
-        ${STATUS_TABS.map(
-          (tab) => html`
-            <button
-              class="agent-tab ${props.statusFilter === tab.id ? "active" : ""}"
-              @click=${() => props.onStatusFilterChange(tab.id)}
-            >
-              ${tab.label}<span class="agent-tab-count">${statusCounts[tab.id]}</span>
-            </button>
-          `,
-        )}
-      </div>
-
-      <div
-        class="filters"
-        style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px;"
-      >
-        <label class="field" style="flex: 1; min-width: 180px;">
-          <input
-            .value=${props.filter}
-            @input=${(e: Event) => props.onFilterChange((e.target as HTMLInputElement).value)}
-            placeholder="Filter installed skills"
-            autocomplete="off"
-            name="skills-filter"
-          />
-        </label>
-        <div class="muted">${filtered.length} shown</div>
-      </div>
-
-      <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
-        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
-          <div style="font-weight: 600;">ClawHub</div>
-          <div class="muted" style="font-size: 13px;">
-            Search and install skills from the registry
+    <section class="discover-skills">
+      <section class="card discover-skills__hero">
+        <div class="discover-skills__hero-copy">
+          <div class="discover-skills__eyebrow">Discover 技能</div>
+          <div class="discover-skills__title">Discover 可以帮你做什么</div>
+          <div class="discover-skills__subtitle">
+            这里展示的是你已经接入的能力。先从最常见的事情开始，再在需要时打开更深入的管理。
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <label class="field" style="flex: 1; min-width: 180px;">
-            <input
-              .value=${props.clawhubQuery}
-              @input=${(e: Event) =>
-                props.onClawHubQueryChange((e.target as HTMLInputElement).value)}
-              placeholder="Search ClawHub skills…"
-              autocomplete="off"
-              name="clawhub-search"
-            />
-          </label>
-          ${props.clawhubSearchLoading ? html`<span class="muted">Searching…</span>` : nothing}
+        <div class="discover-skills__summary">
+          <div class="discover-skills__summary-card">
+            <span class="discover-skills__summary-label">可直接使用</span>
+            <span class="discover-skills__summary-value">${statusCounts.ready}</span>
+          </div>
+          <div class="discover-skills__summary-card">
+            <span class="discover-skills__summary-label">待配置</span>
+            <span class="discover-skills__summary-value">${statusCounts["needs-setup"]}</span>
+          </div>
+          <div class="discover-skills__summary-card">
+            <span class="discover-skills__summary-label">已停用</span>
+            <span class="discover-skills__summary-value">${statusCounts.disabled}</span>
+          </div>
         </div>
-        ${props.clawhubSearchError
-          ? html`<div class="callout danger" style="margin-top: 8px;">
-              ${props.clawhubSearchError}
-            </div>`
-          : nothing}
-        ${props.clawhubInstallMessage
-          ? html`<div
-              class="callout ${props.clawhubInstallMessage.kind === "error" ? "danger" : "success"}"
-              style="margin-top: 8px;"
-            >
-              ${props.clawhubInstallMessage.text}
-            </div>`
-          : nothing}
-        ${renderClawHubResults(props)}
-      </div>
+      </section>
 
-      ${props.error
-        ? html`<div class="callout danger" style="margin-top: 12px;">${props.error}</div>`
-        : nothing}
-      ${filtered.length === 0
-        ? html`
-            <div class="muted" style="margin-top: 16px">
-              ${!props.connected && !props.report
-                ? "Not connected to gateway."
-                : "No skills found."}
+      <section class="discover-skills__showcase">
+        <div class="discover-skills__section-head">
+          <div class="card-title">常见能力</div>
+          <div class="card-sub">用更像普通产品的方式看技能，而不是技术能力清单。</div>
+        </div>
+        <div class="discover-skills__showcase-grid">
+          ${SHOWCASE_CARDS.map(
+            (card) => html`
+              <article class="card discover-skills__showcase-card">
+                <div class="discover-skills__showcase-title">${card.title}</div>
+                <div class="discover-skills__showcase-description">${card.description}</div>
+                <div class="discover-skills__showcase-hint">${card.hint}</div>
+                <div class="discover-skills__showcase-meta">可在对话页直接描述这类需求</div>
+              </article>
+            `,
+          )}
+        </div>
+      </section>
+
+      <section class="discover-skills__installed">
+        <div class="discover-skills__section-head">
+          <div class="card-title">当前可用能力</div>
+          <div class="card-sub">这些是已经准备好的技能，你可以直接开始使用。</div>
+        </div>
+        ${featuredSkills.length === 0
+          ? html`
+              <div class="card discover-skills__empty">
+                ${!props.connected && !props.report
+                  ? "当前还没有连接到 Discover 网关，连接后会在这里看到已接入能力。"
+                  : "还没有可直接使用的技能，稍后可以去高级管理里继续配置。"}
+              </div>
+            `
+          : html`
+              <div class="discover-skills__feature-grid">
+                ${featuredSkills.map(
+                  (skill) => html`
+                    <button
+                      type="button"
+                      class="card discover-skills__feature-card"
+                      title=${`${skill.name}：查看详情与配置`}
+                      aria-label=${`${skill.name}：查看详情与配置`}
+                      @click=${() => props.onDetailOpen(skill.skillKey)}
+                    >
+                      <div class="discover-skills__feature-top">
+                        <span class="discover-skills__feature-emoji">${skill.emoji ?? "◌"}</span>
+                        <span class="agent-chat__badge" data-status="ready">可用</span>
+                      </div>
+                      <div class="discover-skills__feature-title">${skill.name}</div>
+                      <div class="discover-skills__feature-description">
+                        ${clampText(skill.description, 90)}
+                      </div>
+                      <div class="discover-skills__feature-meta">点开查看详情、开关与配置</div>
+                    </button>
+                  `,
+                )}
+              </div>
+            `}
+      </section>
+
+      <details class="card discover-skills__advanced" ?open=${filtered.length === 0 && props.connected}>
+        <summary class="discover-skills__advanced-summary">
+          <div>
+            <div class="card-title">更多技能与高级管理</div>
+            <div class="card-sub">筛选、安装和管理更细的技能状态，都收在这里。</div>
+          </div>
+          <span class="discover-skills__advanced-hint">展开</span>
+        </summary>
+
+        <div class="discover-skills__advanced-body">
+          <div class="row" style="justify-content: space-between;">
+            <div>
+              <div class="card-title">技能库</div>
+              <div class="card-sub">查看已安装技能、安装新技能，或继续处理配置。</div>
             </div>
-          `
-        : html`
-            <div class="agent-skills-groups" style="margin-top: 16px;">
-              ${groups.map((group) => {
-                return html`
-                  <details class="agent-skills-group" open>
-                    <summary class="agent-skills-header">
-                      <span>${group.label}</span>
-                      <span class="muted">${group.skills.length}</span>
-                    </summary>
-                    <div class="list skills-grid">
-                      ${group.skills.map((skill) => renderSkill(skill, props))}
-                    </div>
-                  </details>
-                `;
-              })}
+            <button
+              class="btn"
+              ?disabled=${props.loading || !props.connected}
+              @click=${props.onRefresh}
+            >
+              ${props.loading ? "加载中…" : "刷新"}
+            </button>
+          </div>
+
+          <div class="agent-tabs" style="margin-top: 14px;">
+            ${STATUS_TABS.map(
+              (tab) => html`
+                <button
+                  class="agent-tab ${props.statusFilter === tab.id ? "active" : ""}"
+                  @click=${() => props.onStatusFilterChange(tab.id)}
+                >
+                  ${tab.label}<span class="agent-tab-count">${statusCounts[tab.id]}</span>
+                </button>
+              `,
+            )}
+          </div>
+
+          <div
+            class="filters"
+            style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px;"
+          >
+            <label class="field" style="flex: 1; min-width: 180px;">
+              <input
+                .value=${props.filter}
+                @input=${(e: Event) => props.onFilterChange((e.target as HTMLInputElement).value)}
+                placeholder="筛选已安装技能"
+                autocomplete="off"
+                name="skills-filter"
+              />
+            </label>
+            <div class="muted">已显示 ${filtered.length} 项</div>
+          </div>
+
+          <div class="discover-skills__store">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+              <div style="font-weight: 600;">ClawHub</div>
+              <div class="muted" style="font-size: 13px;">从技能仓库里查找并安装新技能</div>
             </div>
-          `}
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <label class="field" style="flex: 1; min-width: 180px;">
+                <input
+                  .value=${props.clawhubQuery}
+                  @input=${(e: Event) =>
+                    props.onClawHubQueryChange((e.target as HTMLInputElement).value)}
+                  placeholder="搜索 ClawHub 技能…"
+                  autocomplete="off"
+                  name="clawhub-search"
+                />
+              </label>
+              ${props.clawhubSearchLoading ? html`<span class="muted">搜索中…</span>` : nothing}
+            </div>
+            ${props.clawhubSearchError
+              ? html`<div class="callout danger" style="margin-top: 8px;">
+                  ${props.clawhubSearchError}
+                </div>`
+              : nothing}
+            ${props.clawhubInstallMessage
+              ? html`<div
+                  class="callout ${props.clawhubInstallMessage.kind === "error" ? "danger" : "success"}"
+                  style="margin-top: 8px;"
+                >
+                  ${props.clawhubInstallMessage.text}
+                </div>`
+              : nothing}
+            ${renderClawHubResults(props)}
+          </div>
+
+          ${props.error
+            ? html`<div class="callout danger" style="margin-top: 12px;">${props.error}</div>`
+            : nothing}
+          ${filtered.length === 0
+            ? html`
+                <div class="muted" style="margin-top: 16px">
+                  ${!props.connected && !props.report
+                    ? "当前尚未连接到网关。"
+                    : "没有找到符合条件的技能。"}
+                </div>
+              `
+            : html`
+                <div class="agent-skills-groups" style="margin-top: 16px;">
+                  ${groups.map((group) => {
+                    return html`
+                      <details class="agent-skills-group" open>
+                        <summary class="agent-skills-header">
+                          <span>${group.label}</span>
+                          <span class="muted">${group.skills.length}</span>
+                        </summary>
+                        <div class="list skills-grid">
+                          ${group.skills.map((skill) => renderSkill(skill, props))}
+                        </div>
+                      </details>
+                    `;
+                  })}
+                </div>
+              `}
+        </div>
+      </details>
     </section>
 
     ${detailSkill ? renderSkillDetail(detailSkill, props) : nothing}
@@ -247,7 +370,7 @@ function renderClawHubResults(props: SkillsProps) {
     return nothing;
   }
   if (results.length === 0) {
-    return html`<div class="muted" style="margin-top: 8px;">No skills found on ClawHub.</div>`;
+    return html`<div class="muted" style="margin-top: 8px;">ClawHub 中没有找到相关技能。</div>`;
   }
   return html`
     <div class="list" style="margin-top: 8px;">
@@ -273,7 +396,7 @@ function renderClawHubResults(props: SkillsProps) {
                   props.onClawHubInstall(r.slug);
                 }}
               >
-                ${props.clawhubInstallSlug === r.slug ? "Installing\u2026" : "Install"}
+                ${props.clawhubInstallSlug === r.slug ? "安装中…" : "安装"}
               </button>
             </div>
           </div>
@@ -315,12 +438,12 @@ function renderClawHubDetailDialog(props: SkillsProps) {
               (e.currentTarget as HTMLElement).closest("dialog")?.close();
             }}
           >
-            Close
+            关闭
           </button>
         </div>
         <div class="md-preview-dialog__body" style="display: grid; gap: 16px;">
           ${props.clawhubDetailLoading
-            ? html`<div class="muted">Loading…</div>`
+            ? html`<div class="muted">加载中…</div>`
             : props.clawhubDetailError
               ? html`<div class="callout danger">${props.clawhubDetailError}</div>`
               : detail?.skill
@@ -330,7 +453,7 @@ function renderClawHubDetailDialog(props: SkillsProps) {
                     </div>
                     ${detail.owner?.displayName
                       ? html`<div class="muted" style="font-size: 13px;">
-                          By
+                          作者
                           ${detail.owner.displayName}${detail.owner.handle
                             ? html` (@${detail.owner.handle})`
                             : nothing}
@@ -338,7 +461,7 @@ function renderClawHubDetailDialog(props: SkillsProps) {
                       : nothing}
                     ${detail.latestVersion
                       ? html`<div class="muted" style="font-size: 13px;">
-                          Latest: v${detail.latestVersion.version}
+                          最新版本：v${detail.latestVersion.version}
                         </div>`
                       : nothing}
                     ${detail.latestVersion?.changelog
@@ -350,7 +473,7 @@ function renderClawHubDetailDialog(props: SkillsProps) {
                       : nothing}
                     ${detail.metadata?.os
                       ? html`<div class="muted" style="font-size: 12px;">
-                          Platforms: ${detail.metadata.os.join(", ")}
+                          支持平台：${detail.metadata.os.join(", ")}
                         </div>`
                       : nothing}
                     <button
@@ -363,11 +486,11 @@ function renderClawHubDetailDialog(props: SkillsProps) {
                       }}
                     >
                       ${props.clawhubInstallSlug === props.clawhubDetailSlug
-                        ? "Installing\u2026"
-                        : `Install ${detail.skill.displayName}`}
+                        ? "安装中…"
+                        : `安装 ${detail.skill.displayName}`}
                     </button>
                   `
-                : html`<div class="muted">Skill not found.</div>`}
+                : html`<div class="muted">没有找到这个技能。</div>`}
         </div>
       </div>
     </dialog>
@@ -452,7 +575,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
               (e.currentTarget as HTMLElement).closest("dialog")?.close();
             }}
           >
-            Close
+            关闭
           </button>
         </div>
         <div class="md-preview-dialog__body" style="display: grid; gap: 16px;">
@@ -469,14 +592,14 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
                   class="callout"
                   style="border-color: var(--warn-subtle); background: var(--warn-subtle); color: var(--warn);"
                 >
-                  <div style="font-weight: 600; margin-bottom: 4px;">Missing requirements</div>
+                  <div style="font-weight: 600; margin-bottom: 4px;">缺少依赖</div>
                   <div>${missing.join(", ")}</div>
                 </div>
               `
             : nothing}
           ${reasons.length > 0
             ? html`
-                <div class="muted" style="font-size: 13px;">Reason: ${reasons.join(", ")}</div>
+                <div class="muted" style="font-size: 13px;">原因：${reasons.join(", ")}</div>
               `
             : nothing}
 
@@ -491,7 +614,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
               />
             </label>
             <span style="font-size: 13px; font-weight: 500;">
-              ${skill.disabled ? "Disabled" : "Enabled"}
+              ${skill.disabled ? "已停用" : "已启用"}
             </span>
             ${canInstall
               ? html`<button
@@ -499,7 +622,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
                   ?disabled=${busy}
                   @click=${() => props.onInstall(skill.skillKey, skill.name, skill.install[0].id)}
                 >
-                  ${busy ? "Installing\u2026" : skill.install[0].label}
+                  ${busy ? "安装中…" : skill.install[0].label}
                 </button>`
               : nothing}
           </div>
@@ -514,7 +637,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
                 <div style="display: grid; gap: 8px;">
                   <div class="field">
                     <span
-                      >API key
+                      >API 密钥
                       <span class="muted" style="font-weight: normal; font-size: 0.88em;"
                         >(${skill.primaryEnv})</span
                       ></span
@@ -530,7 +653,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
                     const href = safeExternalHref(skill.homepage);
                     return href
                       ? html`<div class="muted" style="font-size: 13px;">
-                          Get your key:
+                          获取密钥：
                           <a href="${href}" target="_blank" rel="noopener noreferrer"
                             >${skill.homepage}</a
                           >
@@ -542,7 +665,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
                     ?disabled=${busy}
                     @click=${() => props.onSaveKey(skill.skillKey)}
                   >
-                    Save key
+                    保存密钥
                   </button>
                 </div>
               `
@@ -551,7 +674,7 @@ function renderSkillDetail(skill: SkillStatusEntry, props: SkillsProps) {
           <div
             style="border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 6px; font-size: 12px; color: var(--muted);"
           >
-            <div><span style="font-weight: 600;">Source:</span> ${skill.source}</div>
+            <div><span style="font-weight: 600;">来源：</span> ${skill.source}</div>
             <div style="font-family: var(--mono); word-break: break-all;">${skill.filePath}</div>
             ${(() => {
               const safeHref = safeExternalHref(skill.homepage);

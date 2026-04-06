@@ -14,9 +14,12 @@ export function renderLoginGate(state: AppViewState) {
     <div class="login-gate">
       <div class="login-gate__card">
         <div class="login-gate__header">
-          <img class="login-gate__logo" src=${faviconSrc} alt="OpenClaw" />
-          <div class="login-gate__title">OpenClaw</div>
-          <div class="login-gate__sub">${t("login.subtitle")}</div>
+          <img class="login-gate__logo" src=${faviconSrc} alt="Discover" />
+          <div class="login-gate__title">Discover</div>
+          <div class="login-gate__sub">你的桌面智能助手</div>
+        </div>
+        <div style="display:flex; justify-content:center; margin-bottom: 12px;">
+          <span class="agent-chat__badge">等待中</span>
         </div>
         <div class="login-gate__form">
           <label class="field">
@@ -52,8 +55,8 @@ export function renderLoginGate(state: AppViewState) {
               <button
                 type="button"
                 class="btn btn--icon ${state.loginShowGatewayToken ? "active" : ""}"
-                title=${state.loginShowGatewayToken ? "Hide token" : "Show token"}
-                aria-label="Toggle token visibility"
+                title=${state.loginShowGatewayToken ? "隐藏令牌" : "显示令牌"}
+                aria-label="切换令牌可见性"
                 aria-pressed=${state.loginShowGatewayToken}
                 @click=${() => {
                   state.loginShowGatewayToken = !state.loginShowGatewayToken;
@@ -85,8 +88,8 @@ export function renderLoginGate(state: AppViewState) {
               <button
                 type="button"
                 class="btn btn--icon ${state.loginShowGatewayPassword ? "active" : ""}"
-                title=${state.loginShowGatewayPassword ? "Hide password" : "Show password"}
-                aria-label="Toggle password visibility"
+                title=${state.loginShowGatewayPassword ? "隐藏密码" : "显示密码"}
+                aria-label="切换密码可见性"
                 aria-pressed=${state.loginShowGatewayPassword}
                 @click=${() => {
                   state.loginShowGatewayPassword = !state.loginShowGatewayPassword;
@@ -106,13 +109,13 @@ export function renderLoginGate(state: AppViewState) {
             </div>`
           : ""}
         <div class="login-gate__help">
-          <div class="login-gate__help-title">${t("overview.connection.title")}</div>
+          <div class="login-gate__help-title">连接 Discover</div>
           <ol class="login-gate__steps">
             <li>
-              ${t("overview.connection.step1")}${renderConnectCommand("openclaw gateway run")}
+              在主机上启动网关：${renderConnectCommand("openclaw gateway run")}
             </li>
-            <li>${t("overview.connection.step2")} ${renderConnectCommand("openclaw dashboard")}</li>
-            <li>${t("overview.connection.step3")}</li>
+            <li>复制带令牌的仪表盘链接：${renderConnectCommand("openclaw dashboard")}</li>
+            <li>把 WebSocket 地址和令牌填到上方，或直接打开带令牌的链接。</li>
           </ol>
           <div class="login-gate__docs">
             <a
@@ -120,7 +123,7 @@ export function renderLoginGate(state: AppViewState) {
               href="https://docs.openclaw.ai/web/dashboard"
               target="_blank"
               rel="noreferrer"
-              >${t("overview.connection.docsLink")}</a
+              >查看文档 →</a
             >
           </div>
         </div>

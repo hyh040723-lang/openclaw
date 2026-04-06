@@ -33,7 +33,7 @@ import {
   tabFromPath,
   type Tab,
 } from "./navigation.ts";
-import { saveSettings, type UiSettings } from "./storage.ts";
+import { deriveDefaultGatewayUrl, saveSettings, type UiSettings } from "./storage.ts";
 import { startThemeTransition, type ThemeTransitionContext } from "./theme-transition.ts";
 import { resolveTheme, type ResolvedTheme, type ThemeMode, type ThemeName } from "./theme.ts";
 import type { AgentsListResult, AttentionItem } from "./types.ts";
@@ -110,6 +110,7 @@ export function applySettingsFromUrl(host: SettingsHost) {
   const tokenRaw = hashParams.get("token") ?? params.get("token");
   const passwordRaw = params.get("password") ?? hashParams.get("password");
   const sessionRaw = params.get("session") ?? hashParams.get("session");
+  const pageGatewayUrl = deriveDefaultGatewayUrl().effectiveUrl;
   const shouldResetSessionForToken = Boolean(
     tokenRaw?.trim() && !sessionRaw?.trim() && !gatewayUrlChanged,
   );
@@ -124,6 +125,8 @@ export function applySettingsFromUrl(host: SettingsHost) {
     const token = tokenRaw.trim();
     if (token && gatewayUrlChanged) {
       host.pendingGatewayToken = token;
+    } else if (token && host.settings.gatewayUrl !== pageGatewayUrl) {
+      applySettings(host, { ...host.settings, gatewayUrl: pageGatewayUrl, token });
     } else if (token && token !== host.settings.token) {
       applySettings(host, { ...host.settings, token });
     }

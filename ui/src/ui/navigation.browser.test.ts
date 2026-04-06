@@ -364,7 +364,7 @@ describe("control UI routing", () => {
     expect(window.location.search).toBe("");
   });
 
-  it("hydrates token from URL hash when settings already set", async () => {
+  it("hydrates token from URL hash and adopts the current dashboard gateway when settings already set", async () => {
     localStorage.setItem(
       "openclaw.control.settings.v1",
       JSON.stringify({ token: "existing-token", gatewayUrl: "wss://gateway.example/openclaw" }),
@@ -372,9 +372,10 @@ describe("control UI routing", () => {
     const app = mountApp("/ui/overview#token=abc123");
     await app.updateComplete;
 
+    const expectedGatewayUrl = `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ui`;
     expect(app.settings.token).toBe("abc123");
     expect(JSON.parse(localStorage.getItem("openclaw.control.settings.v1") ?? "{}")).toMatchObject({
-      gatewayUrl: "wss://gateway.example/openclaw",
+      gatewayUrl: expectedGatewayUrl,
     });
     expect(JSON.parse(localStorage.getItem("openclaw.control.settings.v1") ?? "{}").token).toBe(
       undefined,

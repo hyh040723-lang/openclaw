@@ -482,5 +482,5 @@ img.chat-avatar {
 }
 
 .chat-delete-confirm__yes:hover {
-  background: #dc2626;
+  background: color-mix(in srgb, var(--danger) 88%, var(--text-strong) 12%);
 }

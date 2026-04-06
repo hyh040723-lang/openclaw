@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover 原型方向</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --panel: rgba(255, 255, 255, 0.82);
+        --panel-strong: #ffffff;
+        --text: #171717;
+        --muted: #71717a;
+        --line: rgba(17, 17, 17, 0.09);
+        --shadow: 0 24px 60px rgba(15, 15, 15, 0.08);
+        --radius-xl: 32px;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+        --radius-sm: 14px;
+        --accent-a: #dfe7df;
+        --accent-b: #dde3eb;
+        --accent-c: #ece6dc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          "SF Pro Display", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.95), transparent 30%),
+          linear-gradient(180deg, #fafaf8 0%, #f3f3ef 100%);
+        color: var(--text);
+      }
+
+      .page {
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 44px 28px 56px;
+      }
+
+      .hero {
+        display: grid;
+        gap: 16px;
+        margin-bottom: 30px;
+      }
+
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(40px, 5vw, 68px);
+        line-height: 0.98;
+        letter-spacing: -0.06em;
+      }
+
+      .hero p {
+        margin: 0;
+        max-width: 900px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.75;
+      }
+
+      .boards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+      }
+
+      .board {
+        border: 1px solid var(--line);
+        border-radius: 34px;
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(24px);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .board__head {
+        display: grid;
+        gap: 10px;
+        padding: 22px 22px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .board__title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .board__title {
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .board__tag {
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        background: rgba(17, 17, 17, 0.05);
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .board__sub {
+        color: var(--muted);
+        line-height: 1.65;
+        font-size: 14px;
+      }
+
+      .screens {
+        display: grid;
+        gap: 16px;
+        padding: 18px;
+      }
+
+      .screen {
+        border-radius: 28px;
+        overflow: hidden;
+        background: var(--panel-strong);
+        border: 1px solid rgba(17, 17, 17, 0.08);
+        box-shadow: 0 18px 40px rgba(15, 15, 15, 0.06);
+      }
+
+      .screen__bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 16px;
+        border-bottom: 1px solid rgba(17, 17, 17, 0.06);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(17, 17, 17, 0.14);
+      }
+
+      .screen__label {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .mock {
+        min-height: 280px;
+        padding: 18px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .mock--a {
+        background:
+          linear-gradient(180deg, rgba(223, 231, 223, 0.7), transparent 38%),
+          #fbfbfa;
+      }
+
+      .mock--b {
+        background:
+          linear-gradient(180deg, rgba(221, 227, 235, 0.65), transparent 30%),
+          #fcfcfc;
+      }
+
+      .mock--c {
+        background:
+          linear-gradient(180deg, rgba(236, 230, 220, 0.8), transparent 34%),
+          #fcfbf8;
+      }
+
+      .sidebar-layout {
+        display: grid;
+        grid-template-columns: 78px minmax(0, 1fr);
+        gap: 14px;
+      }
+
+      .sidebar {
+        display: grid;
+        align-content: start;
+        gap: 10px;
+        padding: 10px;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid rgba(17, 17, 17, 0.06);
+      }
+
+      .sidebar__item {
+        height: 52px;
+        border-radius: 18px;
+        background: rgba(17, 17, 17, 0.04);
+      }
+
+      .sidebar__item--active {
+        background: rgba(17, 17, 17, 0.09);
+      }
+
+      .panel {
+        display: grid;
+        gap: 12px;
+      }
+
+      .assistant {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .avatar {
+        width: 48px;
+        height: 48px;
+        border-radius: 18px;
+        background: #111;
+        color: white;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 20px;
+      }
+
+      .assistant__copy {
+        display: grid;
+        gap: 4px;
+      }
+
+      .assistant__name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .assistant__status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .composer {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+        border-radius: 24px;
+        background: rgba(255, 255, 255, 0.88);
+        border: 1px solid rgba(17, 17, 17, 0.07);
+      }
+
+      .composer__input {
+        min-height: 110px;
+        border-radius: 20px;
+        border: 1px solid rgba(17, 17, 17, 0.08);
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      .chips,
+      .settings-list,
+      .card-grid,
+      .recent-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .chips {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .chip,
+      .settings-item,
+      .skill-card,
+      .recent-card {
+        min-height: 48px;
+        border-radius: 18px;
+        border: 1px solid rgba(17, 17, 17, 0.07);
+        background: rgba(255, 255, 255, 0.74);
+      }
+
+      .recent-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .skill-card {
+        min-height: 108px;
+      }
+
+      .settings-item {
+        min-height: 62px;
+      }
+
+      .top-layout {
+        display: grid;
+        gap: 12px;
+      }
+
+      .top-nav {
+        display: flex;
+        gap: 10px;
+      }
+
+      .top-nav__item {
+        height: 40px;
+        min-width: 86px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(17, 17, 17, 0.07);
+      }
+
+      .top-nav__item--active {
+        background: rgba(17, 17, 17, 0.08);
+      }
+
+      .hero-card {
+        min-height: 126px;
+        border-radius: 24px;
+        border: 1px solid rgba(17, 17, 17, 0.07);
+        background: rgba(255, 255, 255, 0.84);
+      }
+
+      .minimal-stack {
+        display: grid;
+        gap: 10px;
+      }
+
+      .pill-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        height: 30px;
+        min-width: 70px;
+        border-radius: 999px;
+        background: rgba(17, 17, 17, 0.06);
+      }
+
+      .legend {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 24px;
+      }
+
+      .legend__item {
+        padding: 16px 18px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.66);
+      }
+
+      .legend__title {
+        font-size: 15px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .legend__text {
+        color: var(--muted);
+        line-height: 1.65;
+        font-size: 13px;
+      }
+
+      @media (max-width: 1280px) {
+        .boards,
+        .legend {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <section class="hero">
+        <div class="eyebrow">Discover Prototype</div>
+        <h1>对话 / 技能 / 设置<br />三套可视化方向</h1>
+        <p>
+          这不是正式页面，而是为了先看气质差异。重点对比的是：导航放法、欢迎区做法、输入区位置、技能卡片感、设置页像不像普通产品。
+        </p>
+      </section>
+
+      <section class="boards">
+        <article class="board">
+          <div class="board__head">
+            <div class="board__title-row">
+              <div class="board__title">A · 陪伴助手型</div>
+              <span class="board__tag">最像“我的助手”</span>
+            </div>
+            <div class="board__sub">头像更明显，欢迎感更强，首页像在和一个专属助手开始交流。</div>
+          </div>
+          <div class="screens">
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">对话</span></div>
+              <div class="mock mock--a sidebar-layout">
+                <div class="sidebar">
+                  <div class="sidebar__item sidebar__item--active"></div>
+                  <div class="sidebar__item"></div>
+                  <div class="sidebar__item"></div>
+                </div>
+                <div class="panel">
+                  <div class="assistant">
+                    <div class="avatar">D</div>
+                    <div class="assistant__copy">
+                      <div class="assistant__name">Discover</div>
+                      <div class="assistant__status">今天也可以一起把事情推进一点。</div>
+                    </div>
+                  </div>
+                  <div class="composer">
+                    <div class="composer__input"></div>
+                    <div class="pill-row"><div class="pill"></div><div class="pill"></div><div class="pill"></div></div>
+                  </div>
+                  <div class="recent-grid">
+                    <div class="recent-card"></div>
+                    <div class="recent-card"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">技能</span></div>
+              <div class="mock mock--a">
+                <div class="assistant">
+                  <div class="avatar">D</div>
+                  <div class="assistant__copy">
+                    <div class="assistant__name" style="font-size:18px">Discover 可以帮你做什么</div>
+                    <div class="assistant__status">像功能卡，而不是技术能力清单。</div>
+                  </div>
+                </div>
+                <div class="card-grid">
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">设置</span></div>
+              <div class="mock mock--a">
+                <div class="assistant">
+                  <div class="avatar">D</div>
+                  <div class="assistant__copy">
+                    <div class="assistant__name" style="font-size:18px">我的助手设置</div>
+                    <div class="assistant__status">更像在调整一个陪伴型产品。</div>
+                  </div>
+                </div>
+                <div class="settings-list">
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <article class="board">
+          <div class="board__head">
+            <div class="board__title-row">
+              <div class="board__title">B · 极简效率型</div>
+              <span class="board__tag">最简单最清楚</span>
+            </div>
+            <div class="board__sub">更像安静、干净、很克制的效率产品，输入区会是绝对核心。</div>
+          </div>
+          <div class="screens">
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">对话</span></div>
+              <div class="mock mock--b top-layout">
+                <div class="top-nav">
+                  <div class="top-nav__item top-nav__item--active"></div>
+                  <div class="top-nav__item"></div>
+                  <div class="top-nav__item"></div>
+                </div>
+                <div class="hero-card"></div>
+                <div class="composer">
+                  <div class="composer__input" style="min-height:132px"></div>
+                </div>
+                <div class="pill-row"><div class="pill"></div><div class="pill"></div></div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">技能</span></div>
+              <div class="mock mock--b minimal-stack">
+                <div class="hero-card" style="min-height:90px"></div>
+                <div class="card-grid">
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">设置</span></div>
+              <div class="mock mock--b minimal-stack">
+                <div class="hero-card" style="min-height:86px"></div>
+                <div class="settings-list">
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                  <div class="settings-item"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </article>
+
+        <article class="board">
+          <div class="board__head">
+            <div class="board__title-row">
+              <div class="board__title">C · 轻趣味卡片型</div>
+              <span class="board__tag">更有记忆点</span>
+            </div>
+            <div class="board__sub">卡片感更强，功能更像“点一点就开始”，但整体依然克制。</div>
+          </div>
+          <div class="screens">
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">对话</span></div>
+              <div class="mock mock--c sidebar-layout">
+                <div class="sidebar">
+                  <div class="sidebar__item sidebar__item--active"></div>
+                  <div class="sidebar__item"></div>
+                  <div class="sidebar__item"></div>
+                </div>
+                <div class="panel">
+                  <div class="hero-card" style="min-height:104px"></div>
+                  <div class="composer">
+                    <div class="composer__input" style="min-height:104px"></div>
+                    <div class="chips">
+                      <div class="chip"></div>
+                      <div class="chip"></div>
+                      <div class="chip"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">技能</span></div>
+              <div class="mock mock--c">
+                <div class="hero-card" style="min-height:96px"></div>
+                <div class="card-grid">
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen">
+              <div class="screen__bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="screen__label">设置</span></div>
+              <div class="mock mock--c">
+                <div class="card-grid">
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                  <div class="skill-card"></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </article>
+      </section>
+
+      <section class="legend">
+        <div class="legend__item">
+          <div class="legend__title">A 更像“我的助手”</div>
+          <div class="legend__text">头像更明显，欢迎感更强，适合做成陪伴型、专属助手型产品。</div>
+        </div>
+        <div class="legend__item">
+          <div class="legend__title">B 最简单最稳</div>
+          <div class="legend__text">输入区最突出，页面最清楚，最适合先落第一版，不容易走复杂。</div>
+        </div>
+        <div class="legend__item">
+          <div class="legend__title">C 更有产品记忆点</div>
+          <div class="legend__text">卡片感最强，功能更像“点一下就开始”，适合想要更有个性的方向。</div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>

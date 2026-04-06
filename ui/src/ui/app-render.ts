@@ -1,4 +1,4 @@
-import { html, nothing } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import {
   buildAgentMainSessionKey,
   parseAgentSessionKey,
@@ -6,14 +6,20 @@ import {
 } from "../../../src/routing/session-key.js";
 import { t } from "../i18n/index.ts";
 import { getSafeLocalStorage } from "../local-storage.ts";
+import { renderDiscoverChatPage } from "./discover/pages/chat.ts";
+import { resolveDiscoverAssistantAvatar, resolveDiscoverAssistantName } from "./discover/profile.ts";
+import { renderDiscoverSettingsPage } from "./discover/pages/settings.ts";
+import { renderDiscoverSkillsPage } from "./discover/pages/skills.ts";
+import { renderDiscoverShell } from "./discover/shell.ts";
 import { refreshChatAvatar } from "./app-chat.ts";
 import { renderUsageTab } from "./app-render-usage-tab.ts";
 import {
   renderChatControls,
   renderChatMobileToggle,
-  renderChatSessionSelect,
   renderTab,
+  renderTopNavigation,
   renderSidebarConnectionStatus,
+  renderTopbarModelSwitch,
   renderTopbarThemeModeToggle,
   switchChatSession,
 } from "./app-render.helpers.ts";
@@ -96,10 +102,8 @@ import {
   updateSkillEdit,
   updateSkillEnabled,
 } from "./controllers/skills.ts";
-import "./components/dashboard-header.ts";
-import { buildExternalLinkRel, EXTERNAL_LINK_TARGET } from "./external-link.ts";
 import { icons } from "./icons.ts";
-import { normalizeBasePath, TAB_GROUPS, subtitleForTab, titleForTab } from "./navigation.ts";
+import { PRIMARY_NAV_TABS, normalizeBasePath, subtitleForTab, titleForTab } from "./navigation.ts";
 import { agentLogoUrl } from "./views/agents-utils.ts";
 import {
   resolveAgentConfig,
@@ -109,12 +113,15 @@ import {
   sortLocaleStrings,
 } from "./views/agents-utils.ts";
 import { renderChat } from "./views/chat.ts";
+import type { ChatProps } from "./views/chat.ts";
 import { renderCommandPalette } from "./views/command-palette.ts";
 import { renderConfig } from "./views/config.ts";
+import type { ConfigProps } from "./views/config.ts";
 import { renderExecApprovalPrompt } from "./views/exec-approval.ts";
 import { renderGatewayUrlConfirmation } from "./views/gateway-url-confirmation.ts";
 import { renderLoginGate } from "./views/login-gate.ts";
 import { renderOverview } from "./views/overview.ts";
+import type { SkillsProps } from "./views/skills.ts";
 
 // Lazy-loaded view modules – deferred so the initial bundle stays small.
 // Each loader resolves once; subsequent calls return the cached module.
@@ -150,10 +157,10 @@ const lazySessions = createLazy(() => import("./views/sessions.ts"));
 const lazySkills = createLazy(() => import("./views/skills.ts"));
 const lazyDreams = createLazy(() => import("./views/dreams.ts"));
 const DREAMING_MODE_OPTIONS: Array<{ id: DreamingMode; label: string; detail: string }> = [
-  { id: "off", label: "Off", detail: "No automatic promotions" },
-  { id: "core", label: "Core", detail: "Nightly cadence, balanced thresholds" },
-  { id: "rem", label: "REM", detail: "Every 6 hours, more active consolidation" },
-  { id: "deep", label: "Deep", detail: "Every 12 hours, stricter promotion gates" },
+  { id: "off", label: "关闭", detail: "不自动整理记忆" },
+  { id: "core", label: "标准", detail: "按日节奏运行，平衡频率与门槛" },
+  { id: "rem", label: "活跃", detail: "每 6 小时运行一次，更积极整理" },
+  { id: "deep", label: "深度", detail: "每 12 小时运行一次，筛选更严格" },
 ];
 
 function resolveDreamingMode(configValue: Record<string, unknown> | null): DreamingMode {
@@ -458,29 +465,297 @@ export function renderApp(state: AppViewState) {
     state.cronForm.deliveryMode === "webhook"
       ? rawDeliveryToSuggestions.filter((value) => isHttpUrl(value))
       : rawDeliveryToSuggestions;
+  const version = state.hello?.server?.version ?? "";
+  const sidebarConnectionTone = state.connected
+    ? "sidebar-connection-status--online"
+    : "sidebar-connection-status--offline";
+  const commandPalette = renderCommandPalette({
+    open: state.paletteOpen,
+    query: state.paletteQuery,
+    activeIndex: state.paletteActiveIndex,
+    onToggle: () => {
+      state.paletteOpen = !state.paletteOpen;
+    },
+    onQueryChange: (q) => {
+      state.paletteQuery = q;
+    },
+    onActiveIndexChange: (i) => {
+      state.paletteActiveIndex = i;
+    },
+    onNavigate: (tab) => {
+      state.setTab(tab as import("./navigation.ts").Tab);
+    },
+    onSlashCommand: (cmd) => {
+      state.setTab("chat" as import("./navigation.ts").Tab);
+      state.chatMessage = cmd.endsWith(" ") ? cmd : `${cmd} `;
+    },
+  });
+
+  if (state.tab === "chat" || state.tab === "skills" || state.tab === "config") {
+    const chatView: ChatProps = {
+      sessionKey: state.sessionKey,
+      onSessionKeyChange: (next: string) => {
+        state.sessionKey = next;
+        state.chatMessage = "";
+        state.chatAttachments = [];
+        state.chatStream = null;
+        state.chatStreamStartedAt = null;
+        state.chatRunId = null;
+        state.chatQueue = [];
+        state.resetToolStream();
+        state.resetChatScroll();
+        state.applySettings({
+          ...state.settings,
+          sessionKey: next,
+          lastActiveSessionKey: next,
+        });
+        void state.loadAssistantIdentity();
+        void loadChatHistory(state);
+        void refreshChatAvatar(state);
+      },
+      thinkingLevel: state.chatThinkingLevel,
+      showThinking,
+      showToolCalls,
+      loading: state.chatLoading,
+      sending: state.chatSending,
+      compactionStatus: state.compactionStatus,
+      fallbackStatus: state.fallbackStatus,
+      assistantAvatarUrl: chatAvatarUrl,
+      messages: state.chatMessages,
+      toolMessages: state.chatToolMessages,
+      streamSegments: state.chatStreamSegments,
+      stream: state.chatStream,
+      streamStartedAt: state.chatStreamStartedAt,
+      draft: state.chatMessage,
+      queue: state.chatQueue,
+      connected: state.connected,
+      canSend: state.connected,
+      disabledReason: chatDisabledReason,
+      error: state.lastError,
+      sessions: state.sessionsResult,
+      focusMode: chatFocus,
+      onRefresh: () => {
+        state.resetToolStream();
+        return Promise.all([loadChatHistory(state), refreshChatAvatar(state)]);
+      },
+      onToggleFocusMode: () => {
+        if (state.onboarding) {
+          return;
+        }
+        state.applySettings({
+          ...state.settings,
+          chatFocusMode: !state.settings.chatFocusMode,
+        });
+      },
+      onChatScroll: (event: Event) => state.handleChatScroll(event),
+      getDraft: () => state.chatMessage,
+      onDraftChange: (next: string) => (state.chatMessage = next),
+      onRequestUpdate: requestHostUpdate,
+      attachments: state.chatAttachments,
+      onAttachmentsChange: (next) => (state.chatAttachments = next),
+      onSend: () => state.handleSendChat(),
+      canAbort: Boolean(state.chatRunId),
+      onAbort: () => void state.handleAbortChat(),
+      onQueueRemove: (id: string) => state.removeQueuedMessage(id),
+      onNewSession: () => state.handleSendChat("/new", { restoreDraft: true }),
+      onClearHistory: async () => {
+        if (!state.client || !state.connected) {
+          return;
+        }
+        try {
+          await state.client.request("sessions.reset", { key: state.sessionKey });
+          state.chatMessages = [];
+          state.chatStream = null;
+          state.chatRunId = null;
+          await loadChatHistory(state);
+        } catch (err) {
+          state.lastError = String(err);
+        }
+      },
+      agentsList: state.agentsList,
+      currentAgentId: resolvedAgentId ?? "main",
+      onAgentChange: (agentId: string) => {
+        state.sessionKey = buildAgentMainSessionKey({ agentId });
+        state.chatMessages = [];
+        state.chatStream = null;
+        state.chatRunId = null;
+        state.applySettings({
+          ...state.settings,
+          sessionKey: state.sessionKey,
+          lastActiveSessionKey: state.sessionKey,
+        });
+        void loadChatHistory(state);
+        void state.loadAssistantIdentity();
+      },
+      onNavigateToAgent: () => {
+        state.agentsSelectedId = resolvedAgentId;
+        state.setTab("agents" as import("./navigation.ts").Tab);
+      },
+      onSessionSelect: (key: string) => {
+        switchChatSession(state, key);
+      },
+      showNewMessages: state.chatNewMessagesBelow && !state.chatManualRefreshInFlight,
+      onScrollToBottom: () => state.scrollToBottom(),
+      sidebarOpen: state.sidebarOpen,
+      sidebarContent: state.sidebarContent,
+      sidebarError: state.sidebarError,
+      onOpenSidebar: (content: string) => state.handleOpenSidebar(content),
+      onCloseSidebar: () => state.handleCloseSidebar(),
+      splitRatio: state.splitRatio,
+      onSplitRatioChange: (ratio: number) => state.handleSplitRatioChange(ratio),
+      assistantName: resolveDiscoverAssistantName(state),
+      assistantAvatar: resolveDiscoverAssistantAvatar(state, basePath),
+      basePath: state.basePath ?? "",
+    };
+
+    const skillsView: SkillsProps = {
+      connected: state.connected,
+      loading: state.skillsLoading,
+      report: state.skillsReport,
+      error: state.skillsError,
+      filter: state.skillsFilter,
+      statusFilter: state.skillsStatusFilter,
+      edits: state.skillEdits,
+      messages: state.skillMessages,
+      busyKey: state.skillsBusyKey,
+      detailKey: state.skillsDetailKey,
+      clawhubQuery: state.clawhubSearchQuery,
+      clawhubResults: state.clawhubSearchResults,
+      clawhubSearchLoading: state.clawhubSearchLoading,
+      clawhubSearchError: state.clawhubSearchError,
+      clawhubDetail: state.clawhubDetail,
+      clawhubDetailSlug: state.clawhubDetailSlug,
+      clawhubDetailLoading: state.clawhubDetailLoading,
+      clawhubDetailError: state.clawhubDetailError,
+      clawhubInstallSlug: state.clawhubInstallSlug,
+      clawhubInstallMessage: state.clawhubInstallMessage,
+      onFilterChange: (next: string) => (state.skillsFilter = next),
+      onStatusFilterChange: (next) => (state.skillsStatusFilter = next),
+      onRefresh: () => loadSkills(state, { clearMessages: true }),
+      onToggle: (key, enabled) => updateSkillEnabled(state, key, enabled),
+      onEdit: (key, value) => updateSkillEdit(state, key, value),
+      onSaveKey: (key) => saveSkillApiKey(state, key),
+      onInstall: (key, name, installId) => installSkill(state, key, name, installId),
+      onDetailOpen: (key) => {
+        state.skillsDetailKey = key;
+      },
+      onDetailClose: () => {
+        state.skillsDetailKey = null;
+      },
+      onClawHubQueryChange: (query) => setClawHubSearchQuery(state, query),
+      onClawHubDetailOpen: (slug) => loadClawHubDetail(state, slug),
+      onClawHubDetailClose: () => closeClawHubDetail(state),
+      onClawHubInstall: (slug) => installFromClawHub(state, slug),
+    };
+
+    const configView: ConfigProps = {
+      raw: state.configRaw,
+      originalRaw: state.configRawOriginal,
+      valid: state.configValid,
+      issues: state.configIssues,
+      loading: state.configLoading,
+      saving: state.configSaving,
+      applying: state.configApplying,
+      updating: state.updateRunning,
+      connected: state.connected,
+      schema: state.configSchema,
+      schemaLoading: state.configSchemaLoading,
+      uiHints: state.configUiHints,
+      formMode: state.configFormMode,
+      showModeToggle: true,
+      formValue: state.configForm,
+      originalValue: state.configFormOriginal,
+      searchQuery: state.configSearchQuery,
+      activeSection:
+        state.configActiveSection &&
+        (COMMUNICATION_SECTION_KEYS.includes(state.configActiveSection as CommunicationSectionKey) ||
+          APPEARANCE_SECTION_KEYS.includes(state.configActiveSection as AppearanceSectionKey) ||
+          AUTOMATION_SECTION_KEYS.includes(state.configActiveSection as AutomationSectionKey) ||
+          INFRASTRUCTURE_SECTION_KEYS.includes(
+            state.configActiveSection as InfrastructureSectionKey,
+          ) ||
+          AI_AGENTS_SECTION_KEYS.includes(state.configActiveSection as AiAgentsSectionKey))
+          ? null
+          : state.configActiveSection,
+      activeSubsection:
+        state.configActiveSection &&
+        (COMMUNICATION_SECTION_KEYS.includes(state.configActiveSection as CommunicationSectionKey) ||
+          APPEARANCE_SECTION_KEYS.includes(state.configActiveSection as AppearanceSectionKey) ||
+          AUTOMATION_SECTION_KEYS.includes(state.configActiveSection as AutomationSectionKey) ||
+          INFRASTRUCTURE_SECTION_KEYS.includes(
+            state.configActiveSection as InfrastructureSectionKey,
+          ) ||
+          AI_AGENTS_SECTION_KEYS.includes(state.configActiveSection as AiAgentsSectionKey))
+          ? null
+          : state.configActiveSubsection,
+      onRawChange: (next: string) => {
+        state.configRaw = next;
+      },
+      onRequestUpdate: requestHostUpdate,
+      onFormModeChange: (mode) => (state.configFormMode = mode),
+      onFormPatch: (path, value) => updateConfigFormValue(state, path, value),
+      onSearchChange: (query) => (state.configSearchQuery = query),
+      onSectionChange: (section) => {
+        state.configActiveSection = section;
+        state.configActiveSubsection = null;
+      },
+      onSubsectionChange: (section) => (state.configActiveSubsection = section),
+      onReload: () => loadConfig(state),
+      onSave: () => saveConfig(state),
+      onApply: () => applyConfig(state),
+      onUpdate: () => runUpdate(state),
+      onOpenFile: () => openConfigFile(state),
+      version: state.hello?.server?.version ?? "",
+      theme: state.theme,
+      themeMode: state.themeMode,
+      setTheme: (theme, ctx) => state.setTheme(theme, ctx),
+      setThemeMode: (mode, ctx) => state.setThemeMode(mode, ctx),
+      borderRadius: state.settings.borderRadius,
+      setBorderRadius: (value) => state.setBorderRadius(value),
+      gatewayUrl: state.settings.gatewayUrl,
+      assistantName: resolveDiscoverAssistantName(state),
+      configPath: state.configSnapshot?.path ?? null,
+      rawAvailable: typeof state.configSnapshot?.raw === "string",
+      onNavigateTab: (tab) => state.setTab(tab as import("./navigation.ts").Tab),
+      excludeSections: [
+        ...COMMUNICATION_SECTION_KEYS,
+        ...AUTOMATION_SECTION_KEYS,
+        ...INFRASTRUCTURE_SECTION_KEYS,
+        ...AI_AGENTS_SECTION_KEYS,
+        "ui",
+        "wizard",
+      ],
+      includeVirtualSections: false,
+    };
+
+    const discoverContent: TemplateResult =
+      state.tab === "chat"
+        ? renderDiscoverChatPage({ state, basePath, chatView })
+        : state.tab === "skills"
+          ? renderDiscoverSkillsPage({
+              skillsView,
+              advancedContent: lazyRender(lazySkills, (m) => m.renderSkills(skillsView)),
+            })
+          : renderDiscoverSettingsPage({ state, basePath, configView });
+
+    return html`
+      ${commandPalette}
+      ${renderDiscoverShell({
+        state,
+        basePath,
+        title: titleForTab(state.tab),
+        subtitle: subtitleForTab(state.tab),
+        content: discoverContent,
+      })}
+      ${renderExecApprovalPrompt(state)}
+      ${renderGatewayUrlConfirmation(state)}
+    `;
+  }
+
+  const legacyTab = state.tab as import("./navigation.ts").Tab;
 
   return html`
-    ${renderCommandPalette({
-      open: state.paletteOpen,
-      query: state.paletteQuery,
-      activeIndex: state.paletteActiveIndex,
-      onToggle: () => {
-        state.paletteOpen = !state.paletteOpen;
-      },
-      onQueryChange: (q) => {
-        state.paletteQuery = q;
-      },
-      onActiveIndexChange: (i) => {
-        state.paletteActiveIndex = i;
-      },
-      onNavigate: (tab) => {
-        state.setTab(tab as import("./navigation.ts").Tab);
-      },
-      onSlashCommand: (cmd) => {
-        state.setTab("chat" as import("./navigation.ts").Tab);
-        state.chatMessage = cmd.endsWith(" ") ? cmd : `${cmd} `;
-      },
-    })}
+    ${commandPalette}
     <div
       class="shell ${isChat ? "shell--chat" : ""} ${chatFocus
         ? "shell--chat-focus"
@@ -488,183 +763,103 @@ export function renderApp(state: AppViewState) {
         ? "shell--nav-drawer-open"
         : ""} ${state.onboarding ? "shell--onboarding" : ""}"
     >
-      <button
-        type="button"
-        class="shell-nav-backdrop"
-        aria-label="${t("nav.collapse")}"
-        @click=${() => {
-          state.navDrawerOpen = false;
-        }}
-      ></button>
+      <aside class="shell-nav" aria-label="主导航">
+        <div class="sidebar">
+          <div class="sidebar-shell">
+            <div class="sidebar-shell__header">
+              <div class="sidebar-brand">
+                <img class="sidebar-brand__logo" src="${agentLogoUrl(basePath)}" alt="Discover" />
+                <div class="sidebar-brand__copy">
+                  <div class="sidebar-brand__eyebrow">Discover</div>
+                  <div class="sidebar-brand__title">简单、轻松、好用</div>
+                </div>
+              </div>
+            </div>
+            <div class="sidebar-shell__body">
+              <nav class="sidebar-nav" aria-label="主要页面">
+                <div class="nav-section">
+                  <div class="nav-section__items">
+                    ${PRIMARY_NAV_TABS.map((tab) => renderTab(state, tab))}
+                  </div>
+                </div>
+              </nav>
+            </div>
+            <div class="sidebar-shell__footer">
+              <div class="sidebar-version">
+                <span class="sidebar-version__label">状态</span>
+                <span class="sidebar-version__text">${state.connected ? "在线" : "离线"}</span>
+                <span
+                  class="sidebar-version__status ${sidebarConnectionTone}"
+                  aria-hidden="true"
+                ></span>
+              </div>
+              ${version
+                ? html`
+                    <div class="sidebar-version sidebar-version--muted">
+                      <span class="sidebar-version__label">版本</span>
+                      <span class="sidebar-version__text">v${version}</span>
+                    </div>
+                  `
+                : nothing}
+            </div>
+          </div>
+        </div>
+      </aside>
       <header class="topbar">
         <div class="topnav-shell">
-          <button
-            type="button"
-            class="topbar-nav-toggle"
-            @click=${() => {
-              state.navDrawerOpen = !navDrawerOpen;
-            }}
-            title="${navDrawerOpen ? t("nav.collapse") : t("nav.expand")}"
-            aria-label="${navDrawerOpen ? t("nav.collapse") : t("nav.expand")}"
-            aria-expanded=${navDrawerOpen}
-          >
-            <span class="nav-collapse-toggle__icon" aria-hidden="true">${icons.menu}</span>
-          </button>
-          <div class="topnav-shell__content">
-            <dashboard-header .tab=${state.tab}></dashboard-header>
+          <div class="topnav-shell__brand-panel">
+            <div class="topnav-shell__brand-copy">
+              <span class="topnav-shell__brand-title">${titleForTab(state.tab)}</span>
+              <span class="topnav-shell__brand-sub">${subtitleForTab(state.tab)}</span>
+            </div>
           </div>
-          <div class="topnav-shell__actions">
-            <button
-              class="topbar-search"
-              @click=${() => {
-                state.paletteOpen = !state.paletteOpen;
-              }}
-              title="Search or jump to… (⌘K)"
-              aria-label="Open command palette"
-            >
-              <span class="topbar-search__label">${t("common.search")}</span>
-              <kbd class="topbar-search__kbd">⌘K</kbd>
-            </button>
-            <div class="topbar-status">
-              ${isChat ? renderChatMobileToggle(state) : nothing}
-              ${renderTopbarThemeModeToggle(state)}
+          <div class="topnav-shell__main">
+            <div class="topnav-shell__content">${renderTopNavigation(state)}</div>
+            <div class="topnav-shell__actions">
+              ${renderTopbarModelSwitch(state)}
+              <button
+                class="topbar-search"
+                @click=${() => {
+                  state.paletteOpen = !state.paletteOpen;
+                }}
+                title="搜索或跳转… (⌘K)"
+                aria-label="打开命令面板"
+              >
+                <span class="topbar-search__label">${t("common.search")}</span>
+                <kbd class="topbar-search__kbd">⌘K</kbd>
+              </button>
+              <div class="topbar-status">
+                ${isChat ? renderChatMobileToggle(state) : nothing}
+                ${version
+                  ? html`<span class="topbar-version" title=${`v${version}`}>v${version}</span>`
+                  : nothing}
+                ${renderSidebarConnectionStatus(state)}
+                ${renderTopbarThemeModeToggle(state)}
+              </div>
             </div>
           </div>
         </div>
       </header>
-      <div class="shell-nav">
-        <aside class="sidebar ${navCollapsed ? "sidebar--collapsed" : ""}">
-          <div class="sidebar-shell">
-            <div class="sidebar-shell__header">
-              <div class="sidebar-brand">
-                ${navCollapsed
-                  ? nothing
-                  : html`
-                      <img
-                        class="sidebar-brand__logo"
-                        src="${agentLogoUrl(basePath)}"
-                        alt="OpenClaw"
-                      />
-                      <span class="sidebar-brand__copy">
-                        <span class="sidebar-brand__eyebrow">${t("nav.control")}</span>
-                        <span class="sidebar-brand__title">OpenClaw</span>
-                      </span>
-                    `}
-              </div>
-              <button
-                type="button"
-                class="nav-collapse-toggle"
-                @click=${() =>
-                  state.applySettings({
-                    ...state.settings,
-                    navCollapsed: !state.settings.navCollapsed,
-                  })}
-                title="${navCollapsed ? t("nav.expand") : t("nav.collapse")}"
-                aria-label="${navCollapsed ? t("nav.expand") : t("nav.collapse")}"
-              >
-                <span class="nav-collapse-toggle__icon" aria-hidden="true"
-                  >${navCollapsed ? icons.panelLeftOpen : icons.panelLeftClose}</span
-                >
-              </button>
-            </div>
-            <div class="sidebar-shell__body">
-              <nav class="sidebar-nav">
-                ${TAB_GROUPS.map((group) => {
-                  const isGroupCollapsed = state.settings.navGroupsCollapsed[group.label] ?? false;
-                  const hasActiveTab = group.tabs.some((tab) => tab === state.tab);
-                  const showItems = navCollapsed || hasActiveTab || !isGroupCollapsed;
-
-                  return html`
-                    <section class="nav-section ${!showItems ? "nav-section--collapsed" : ""}">
-                      ${!navCollapsed
-                        ? html`
-                            <button
-                              class="nav-section__label"
-                              @click=${() => {
-                                const next = { ...state.settings.navGroupsCollapsed };
-                                next[group.label] = !isGroupCollapsed;
-                                state.applySettings({
-                                  ...state.settings,
-                                  navGroupsCollapsed: next,
-                                });
-                              }}
-                              aria-expanded=${showItems}
-                            >
-                              <span class="nav-section__label-text"
-                                >${t(`nav.${group.label}`)}</span
-                              >
-                              <span class="nav-section__chevron"> ${icons.chevronDown} </span>
-                            </button>
-                          `
-                        : nothing}
-                      <div class="nav-section__items">
-                        ${group.tabs.map((tab) =>
-                          renderTab(state, tab, { collapsed: navCollapsed }),
-                        )}
-                      </div>
-                    </section>
-                  `;
-                })}
-              </nav>
-            </div>
-            <div class="sidebar-shell__footer">
-              <div class="sidebar-utility-group">
-                <a
-                  class="nav-item nav-item--external sidebar-utility-link"
-                  href="https://docs.openclaw.ai"
-                  target=${EXTERNAL_LINK_TARGET}
-                  rel=${buildExternalLinkRel()}
-                  title="${t("common.docs")} (opens in new tab)"
-                >
-                  <span class="nav-item__icon" aria-hidden="true">${icons.book}</span>
-                  ${!navCollapsed
-                    ? html`
-                        <span class="nav-item__text">${t("common.docs")}</span>
-                        <span class="nav-item__external-icon">${icons.externalLink}</span>
-                      `
-                    : nothing}
-                </a>
-                <div class="sidebar-mode-switch">${renderTopbarThemeModeToggle(state)}</div>
-                ${(() => {
-                  const version = state.hello?.server?.version ?? "";
-                  return version
-                    ? html`
-                        <div class="sidebar-version" title=${`v${version}`}>
-                          ${!navCollapsed
-                            ? html`
-                                <span class="sidebar-version__label">${t("common.version")}</span>
-                                <span class="sidebar-version__text">v${version}</span>
-                                ${renderSidebarConnectionStatus(state)}
-                              `
-                            : html` ${renderSidebarConnectionStatus(state)} `}
-                        </div>
-                      `
-                    : nothing;
-                })()}
-              </div>
-            </div>
-          </div>
-        </aside>
-      </div>
       <main class="content ${isChat ? "content--chat" : ""}">
+        <div class="content-shell">
         ${state.updateAvailable &&
         state.updateAvailable.latestVersion !== state.updateAvailable.currentVersion &&
         !isUpdateBannerDismissed(state.updateAvailable)
           ? html`<div class="update-banner callout danger" role="alert">
-              <strong>Update available:</strong> v${state.updateAvailable.latestVersion} (running
-              v${state.updateAvailable.currentVersion}).
+              <strong>发现更新：</strong>v${state.updateAvailable.latestVersion}（当前
+              v${state.updateAvailable.currentVersion}）。
               <button
                 class="btn btn--sm update-banner__btn"
                 ?disabled=${state.updateRunning || !state.connected}
                 @click=${() => runUpdate(state)}
               >
-                ${state.updateRunning ? "Updating…" : "Update now"}
+                ${state.updateRunning ? "更新中…" : "立即更新"}
               </button>
               <button
                 class="update-banner__close"
                 type="button"
-                title="Dismiss"
-                aria-label="Dismiss update banner"
+                title="关闭"
+                aria-label="关闭更新提示"
                 @click=${() => {
                   dismissUpdateBanner(state.updateAvailable);
                   state.updateAvailable = null;
@@ -674,17 +869,17 @@ export function renderApp(state: AppViewState) {
               </button>
             </div>`
           : nothing}
-        ${state.tab === "config"
+        ${legacyTab === "config" || legacyTab === "chat"
           ? nothing
           : html`<section class="content-header">
-              <div>
-                ${isChat
-                  ? renderChatSessionSelect(state)
-                  : html`<div class="page-title">${titleForTab(state.tab)}</div>`}
-                ${isChat ? nothing : html`<div class="page-sub">${subtitleForTab(state.tab)}</div>`}
-              </div>
+              <div class="page-hero">
+                <div class="page-hero__copy">
+                  <div class="page-hero__eyebrow">Discover</div>
+                  <div class="page-title">${titleForTab(legacyTab)}</div>
+                  <div class="page-sub">${subtitleForTab(legacyTab)}</div>
+                </div>
               <div class="page-meta">
-                ${state.tab === "dreams"
+                ${legacyTab === "dreams"
                   ? html`
                       <div class="dreaming-header-controls">
                         <button
@@ -692,12 +887,12 @@ export function renderApp(state: AppViewState) {
                           ?disabled=${dreamingLoading}
                           @click=${refreshDreamingStatus}
                         >
-                          ${state.dreamingStatusLoading ? "Refreshing…" : "Refresh"}
+                          ${state.dreamingStatusLoading ? "刷新中…" : "刷新"}
                         </button>
                         <div
                           class="dreaming-header-controls__modes"
                           role="group"
-                          aria-label="Dreaming mode"
+                          aria-label="梦境模式"
                         >
                           ${DREAMING_MODE_OPTIONS.map(
                             (option) => html`
@@ -727,6 +922,7 @@ export function renderApp(state: AppViewState) {
                   ? html`<div class="pill danger">${state.lastError}</div>`
                   : nothing}
                 ${isChat ? renderChatControls(state) : nothing}
+              </div>
               </div>
             </section>`}
         ${state.tab === "overview"
@@ -1407,7 +1603,7 @@ export function renderApp(state: AppViewState) {
               }),
             )
           : nothing}
-        ${state.tab === "skills"
+        ${legacyTab === "skills"
           ? lazyRender(lazySkills, (m) =>
               m.renderSkills({
                 connected: state.connected,
@@ -1453,7 +1649,7 @@ export function renderApp(state: AppViewState) {
               }),
             )
           : nothing}
-        ${state.tab === "nodes"
+        ${legacyTab === "nodes"
           ? lazyRender(lazyNodes, (m) =>
               m.renderNodes({
                 loading: state.nodesLoading,
@@ -1531,7 +1727,7 @@ export function renderApp(state: AppViewState) {
               }),
             )
           : nothing}
-        ${state.tab === "chat"
+        ${legacyTab === "chat"
           ? renderChat({
               sessionKey: state.sessionKey,
               onSessionKeyChange: (next) => {
@@ -1649,7 +1845,7 @@ export function renderApp(state: AppViewState) {
               basePath: state.basePath ?? "",
             })
           : nothing}
-        ${state.tab === "config"
+        ${legacyTab === "config"
           ? renderConfig({
               raw: state.configRaw,
               originalRaw: state.configRawOriginal,
@@ -1730,6 +1926,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
+              onNavigateTab: (tab) => state.setTab(tab as import("./navigation.ts").Tab),
               excludeSections: [
                 ...COMMUNICATION_SECTION_KEYS,
                 ...AUTOMATION_SECTION_KEYS,
@@ -1801,7 +1998,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
-              navRootLabel: "Communication",
+              navRootLabel: "消息",
               includeSections: [...COMMUNICATION_SECTION_KEYS],
               includeVirtualSections: false,
             })
@@ -1866,7 +2063,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
-              navRootLabel: "Appearance",
+              navRootLabel: "外观",
               includeSections: [...APPEARANCE_SECTION_KEYS],
               includeVirtualSections: true,
             })
@@ -1931,7 +2128,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
-              navRootLabel: "Automation",
+              navRootLabel: "自动化",
               includeSections: [...AUTOMATION_SECTION_KEYS],
               includeVirtualSections: false,
             })
@@ -1996,7 +2193,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
-              navRootLabel: "Infrastructure",
+              navRootLabel: "连接",
               includeSections: [...INFRASTRUCTURE_SECTION_KEYS],
               includeVirtualSections: false,
             })
@@ -2057,7 +2254,7 @@ export function renderApp(state: AppViewState) {
               assistantName: state.assistantName,
               configPath: state.configSnapshot?.path ?? null,
               rawAvailable: typeof state.configSnapshot?.raw === "string",
-              navRootLabel: "AI & Agents",
+              navRootLabel: "AI 助手",
               includeSections: [...AI_AGENTS_SECTION_KEYS],
               includeVirtualSections: false,
             })
@@ -2124,6 +2321,7 @@ export function renderApp(state: AppViewState) {
               }),
             )
           : nothing}
+        </div>
       </main>
       ${renderExecApprovalPrompt(state)} ${renderGatewayUrlConfirmation(state)} ${nothing}
     </div>

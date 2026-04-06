@@ -46,6 +46,9 @@ export type UiSettings = {
   token: string;
   sessionKey: string;
   lastActiveSessionKey: string;
+  discoverAssistantName?: string;
+  discoverAssistantStatus?: string;
+  discoverAssistantAvatar?: string;
   theme: ThemeName;
   themeMode: ThemeMode;
   chatFocusMode: boolean;
@@ -71,7 +74,7 @@ function formatHostWithPort(hostname: string, port: string): string {
   return `${normalizedHost}:${port}`;
 }
 
-function deriveDefaultGatewayUrl(): { pageUrl: string; effectiveUrl: string } {
+export function deriveDefaultGatewayUrl(): { pageUrl: string; effectiveUrl: string } {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const configured =
     typeof window !== "undefined" &&
@@ -231,6 +234,16 @@ export function loadSettings(): UiSettings {
       token: loadSessionToken(gatewayUrl),
       sessionKey: scopedSessionSelection.sessionKey,
       lastActiveSessionKey: scopedSessionSelection.lastActiveSessionKey,
+      discoverAssistantName:
+        typeof parsed.discoverAssistantName === "string" ? parsed.discoverAssistantName : undefined,
+      discoverAssistantStatus:
+        typeof parsed.discoverAssistantStatus === "string"
+          ? parsed.discoverAssistantStatus
+          : undefined,
+      discoverAssistantAvatar:
+        typeof parsed.discoverAssistantAvatar === "string"
+          ? parsed.discoverAssistantAvatar
+          : undefined,
       theme,
       themeMode: mode,
       chatFocusMode:
@@ -315,6 +328,13 @@ function persistSettings(next: UiSettings) {
   );
   const persisted: PersistedUiSettings = {
     gatewayUrl: next.gatewayUrl,
+    ...(next.discoverAssistantName ? { discoverAssistantName: next.discoverAssistantName } : {}),
+    ...(next.discoverAssistantStatus
+      ? { discoverAssistantStatus: next.discoverAssistantStatus }
+      : {}),
+    ...(next.discoverAssistantAvatar
+      ? { discoverAssistantAvatar: next.discoverAssistantAvatar }
+      : {}),
     theme: next.theme,
     themeMode: next.themeMode,
     chatFocusMode: next.chatFocusMode,

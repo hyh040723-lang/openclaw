@@ -1,0 +1,972 @@
+.discover-app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  background:
+    radial-gradient(circle at top left, color-mix(in srgb, var(--accent-subtle) 35%, transparent), transparent 30%),
+    var(--bg);
+}
+
+.discover-app--chat {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.discover-shell__sidebar {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
+  padding: 22px 16px;
+  border-right: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.discover-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.discover-shell__brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.discover-shell__brand-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.discover-shell__brand-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.discover-shell__brand-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.discover-shell__nav {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  align-self: center;
+}
+
+.discover-shell__nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 10%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, white 24%, transparent), transparent),
+    color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.discover-shell__nav-item:hover {
+  color: color-mix(in srgb, var(--text) 88%, var(--accent));
+  text-decoration: none;
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.discover-shell__nav-item--active {
+  color: var(--text-strong);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, white 18%, transparent), transparent),
+    color-mix(in srgb, var(--accent-subtle) 84%, var(--bg-elevated) 16%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 10%, transparent),
+    0 14px 28px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.discover-shell__nav-icon,
+.discover-shell__nav-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.discover-shell__nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-subtle) 88%, transparent);
+  color: color-mix(in srgb, var(--text) 80%, var(--accent));
+}
+
+.discover-shell__nav-label {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.discover-shell__sidebar-foot {
+  align-self: stretch;
+}
+
+.discover-shell__main {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.discover-shell__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.discover-shell__page-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.discover-shell__page-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  color: var(--text-strong);
+}
+
+.discover-shell__page-subtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.discover-shell__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.discover-shell__content {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px 36px;
+  overflow: auto;
+  min-height: 0;
+}
+
+.discover-shell__content--chat {
+  flex: 1 1 auto;
+  overflow: hidden;
+  padding-bottom: 0;
+  min-height: 0;
+}
+
+.discover-section {
+  display: grid;
+  gap: 14px;
+}
+
+.discover-section + .discover-section {
+  margin-top: 24px;
+}
+
+.discover-section__title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.discover-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.discover-card-grid--settings {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.discover-card {
+  display: grid;
+  gap: 10px;
+  min-height: 150px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 84%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 92%, transparent);
+  box-shadow: 0 18px 36px color-mix(in srgb, black 6%, transparent);
+}
+
+.discover-settings__editor-card {
+  grid-column: 1 / -1;
+}
+
+.discover-card--action {
+  cursor: pointer;
+  text-align: left;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.discover-card--action:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--border));
+  box-shadow: 0 20px 40px color-mix(in srgb, black 8%, transparent);
+}
+
+.discover-card__title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
+.discover-card__body {
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.discover-card__meta {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.discover-empty {
+  padding: 18px 20px;
+  border-radius: 20px;
+  border: 1px dashed color-mix(in srgb, var(--border) 78%, transparent);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+}
+
+.discover-advanced {
+  margin-top: 26px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 68%, transparent);
+}
+
+.discover-advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.discover-advanced__body {
+  margin-top: 18px;
+}
+
+.discover-chat {
+  display: grid;
+  gap: 22px;
+}
+
+.discover-chat--home {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.discover-chat--workspace {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  align-content: stretch;
+  overflow: hidden;
+}
+
+.discover-chat__home-layout,
+.discover-chat__workspace-layout {
+  display: grid;
+  gap: 22px;
+  min-height: 100%;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.discover-chat__home-layout {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+}
+
+.discover-chat__workspace-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: stretch;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: stretch;
+}
+
+.discover-chat__workspace-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.discover-chat__hero {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  grid-column: 1;
+}
+
+.discover-chat__assistant {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 2px;
+}
+
+.discover-chat__assistant--hero {
+  padding: 4px 2px 0;
+}
+
+.discover-chat__assistant-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+}
+
+.discover-chat__assistant-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.discover-chat__assistant-name {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  color: var(--text-strong);
+}
+
+.discover-chat__assistant-status {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.discover-chat__composer {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 88%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 32px 80px color-mix(in srgb, black 10%, transparent);
+}
+
+.discover-chat__composer-head,
+.discover-chat__composer-actions,
+.discover-chat__workspace-head,
+.discover-settings__profile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.discover-chat__composer-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.discover-chat__composer-subtitle {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.discover-chat__composer-input {
+  width: 100%;
+  min-height: 160px;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+.discover-chat__quick-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.discover-chat__quick-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  color: var(--muted);
+}
+
+.discover-chat__recent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.discover-chat__recent {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+  opacity: 0.92;
+  min-height: 0;
+  overflow: hidden;
+  grid-column: 1;
+}
+
+.discover-chat__recent-head {
+  display: grid;
+  gap: 4px;
+}
+
+.discover-chat__recent-heading {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.discover-chat__recent-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.discover-chat__recent-card {
+  display: grid;
+  gap: 6px;
+  min-height: 92px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
+  text-align: left;
+  box-shadow: none;
+}
+
+.discover-chat__recent-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.discover-chat__recent-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.discover-chat__empty-card {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px dashed color-mix(in srgb, var(--border) 68%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.discover-chat__conversation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  height: 100%;
+  padding: 16px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 86%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 94%, transparent);
+  box-shadow: 0 20px 44px color-mix(in srgb, black 8%, transparent);
+  overflow: hidden;
+}
+
+.discover-chat__conversation-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 2px 0;
+}
+
+.discover-chat__conversation-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
+.discover-chat__conversation-subtitle {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.discover-chat__conversation-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-subtle) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--border));
+  color: color-mix(in srgb, var(--text-strong) 86%, var(--accent));
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.discover-chat__status-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 82%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 88%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, black 6%, transparent);
+}
+
+.discover-chat__status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.discover-chat__status-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.discover-chat__status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent-subtle) 78%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--border));
+  color: color-mix(in srgb, var(--text-strong) 86%, var(--accent));
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.discover-chat__status-copy {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.discover-chat__sidebar {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+}
+
+.discover-chat__sidebar-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 82%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 90%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, black 6%, transparent);
+}
+
+.discover-chat__sidebar-card--assistant {
+  gap: 0;
+}
+
+.discover-chat__sidebar-agent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.discover-chat__sidebar-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+}
+
+.discover-chat__sidebar-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.discover-chat__sidebar-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.discover-chat__sidebar-status,
+.discover-chat__sidebar-note,
+.discover-chat__sidebar-history-time,
+.discover-chat__sidebar-error {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.discover-chat__sidebar-error {
+  color: var(--danger-text, #b94a48);
+}
+
+.discover-chat__sidebar-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.discover-chat__sidebar-list {
+  display: grid;
+  gap: 10px;
+}
+
+.discover-chat__sidebar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.discover-chat__sidebar-row--stack {
+  display: grid;
+  gap: 6px;
+}
+
+.discover-chat__sidebar-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.discover-chat__sidebar-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+  text-align: right;
+}
+
+.discover-chat__sidebar-value--text {
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.discover-chat__sidebar-confirm {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.discover-chat__sidebar-history {
+  display: grid;
+  gap: 10px;
+}
+
+.discover-chat__sidebar-history-item {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-elevated) 66%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.discover-chat__sidebar-history-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.discover-chat--workspace .chat-shell {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.discover-chat--workspace .chat {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.discover-chat--workspace .chat-main--workspace {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.discover-chat--workspace .chat-workspace__header {
+  display: none;
+}
+
+.discover-chat--workspace .chat-main {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.discover-chat--workspace .chat-workspace,
+.discover-chat--workspace .chat-workspace__body,
+.discover-chat--workspace .chat-thread-shell {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.discover-chat--workspace .chat-thread {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 18px;
+}
+
+.discover-chat--workspace .agent-chat__input {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  margin: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  border-radius: 22px 22px 0 0;
+  border-color: color-mix(in srgb, var(--accent) 16%, var(--border));
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 92%, transparent), transparent),
+    color-mix(in srgb, var(--panel) 96%, transparent);
+  box-shadow:
+    0 -12px 32px color-mix(in srgb, black 8%, transparent),
+    0 0 0 1px color-mix(in srgb, white 6%, transparent);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+
+.discover-chat--workspace .agent-chat__input > textarea {
+  min-height: 52px;
+  max-height: 180px;
+  font-size: 0.98rem;
+}
+
+.discover-chat--workspace .agent-chat__toolbar {
+  padding-bottom: 10px;
+}
+
+.discover-settings__avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.discover-settings__fields {
+  display: grid;
+  gap: 14px;
+}
+
+.discover-settings__field {
+  display: grid;
+  gap: 8px;
+}
+
+.discover-settings__label,
+.discover-settings__preview-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.discover-settings__input,
+.discover-settings__textarea {
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
+  color: var(--text-strong);
+  font: inherit;
+  padding: 14px 16px;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.discover-settings__textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.7;
+}
+
+.discover-settings__input:focus,
+.discover-settings__textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-subtle) 38%, transparent);
+}
+
+.discover-settings__upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.discover-settings__upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 74%, transparent);
+  color: var(--text-strong);
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.discover-settings__upload:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
+}
+
+.discover-settings__upload input {
+  display: none;
+}
+
+.discover-settings__preview {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.discover-settings__preview-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent);
+}
+
+.discover-settings__preview-name {
+  font-size: 20px;
+}
+
+@media (max-width: 960px) {
+  .discover-app {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-shell__sidebar {
+    display: none;
+  }
+
+  .discover-shell__topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .discover-chat--workspace {
+    min-height: auto;
+  }
+
+  .discover-shell__actions,
+  .discover-chat__composer-actions,
+  .discover-chat__workspace-head,
+  .discover-chat__conversation-head,
+  .discover-settings__profile,
+  .discover-settings__upload-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .discover-card-grid,
+  .discover-card-grid--settings,
+  .discover-chat__recent-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .discover-chat__home-layout,
+  .discover-chat__workspace-layout {
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  .discover-chat__sidebar {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

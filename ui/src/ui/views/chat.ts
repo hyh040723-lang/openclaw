@@ -31,6 +31,7 @@ import {
 } from "../chat/slash-commands.ts";
 import { isSttSupported, startStt, stopStt } from "../chat/speech.ts";
 import { icons } from "../icons.ts";
+import { formatRelativeTimestamp } from "../format.ts";
 import { detectTextDirection } from "../text-direction.ts";
 import type { GatewaySessionRow, SessionsListResult } from "../types.ts";
 import type { ChatItem, MessageGroup } from "../types/chat-types.ts";
@@ -188,7 +189,7 @@ function renderCompactionIndicator(status: CompactionIndicatorStatus | null | un
         role="status"
         aria-live="polite"
       >
-        ${icons.loader} Compacting context...
+        ${icons.loader} 正在整理上下文…
       </div>
     `;
   }
@@ -199,7 +200,7 @@ function renderCompactionIndicator(status: CompactionIndicatorStatus | null | un
         role="status"
         aria-live="polite"
       >
-        ${icons.loader} Retrying after compaction...
+        ${icons.loader} 正在重试…
       </div>
     `;
   }
@@ -212,7 +213,7 @@ function renderCompactionIndicator(status: CompactionIndicatorStatus | null | un
           role="status"
           aria-live="polite"
         >
-          ${icons.check} Context compacted
+          ${icons.check} 上下文已整理
         </div>
       `;
     }
@@ -230,18 +231,18 @@ function renderFallbackIndicator(status: FallbackIndicatorStatus | null | undefi
     return nothing;
   }
   const details = [
-    `Selected: ${status.selected}`,
-    phase === "cleared" ? `Active: ${status.selected}` : `Active: ${status.active}`,
-    phase === "cleared" && status.previous ? `Previous fallback: ${status.previous}` : null,
-    status.reason ? `Reason: ${status.reason}` : null,
-    status.attempts.length > 0 ? `Attempts: ${status.attempts.slice(0, 3).join(" | ")}` : null,
+    `已选：${status.selected}`,
+    phase === "cleared" ? `当前：${status.selected}` : `当前：${status.active}`,
+    phase === "cleared" && status.previous ? `之前回退：${status.previous}` : null,
+    status.reason ? `原因：${status.reason}` : null,
+    status.attempts.length > 0 ? `尝试：${status.attempts.slice(0, 3).join(" | ")}` : null,
   ]
     .filter(Boolean)
     .join(" • ");
   const message =
     phase === "cleared"
-      ? `Fallback cleared: ${status.selected}`
-      : `Fallback active: ${status.active}`;
+      ? `回退已清除：${status.selected}`
+      : `正在使用回退：${status.active}`;
   const className =
     phase === "cleared"
       ? "compaction-indicator compaction-indicator--fallback-cleared"
@@ -336,7 +337,7 @@ function renderContextNotice(
         <line x1="12" y1="9" x2="12" y2="13" />
         <line x1="12" y1="17" x2="12.01" y2="17" />
       </svg>
-      <span>${pct}% context used</span>
+      <span>已使用 ${pct}% 上下文</span>
       <span class="context-notice__detail"
         >${formatTokensCompact(used)} / ${formatTokensCompact(limit)}</span
       >
@@ -622,54 +623,392 @@ function exportMarkdown(props: ChatProps): void {
 }
 
 const WELCOME_SUGGESTIONS = [
-  "What can you do?",
-  "Summarize my recent sessions",
-  "Help me configure a channel",
-  "Check system health",
+  "整理今天的任务",
+  "总结最近的对话",
+  "帮我规划下一步",
+  "查看当前状态",
 ];
 
+type HomeStatusKey = "ready" | "running" | "waiting" | "failed";
+
+function resolveHomeStatus(props: ChatProps): {
+  key: HomeStatusKey;
+  label: string;
+  detail: string;
+} {
+  if (props.error) {
+    return {
+      key: "failed",
+      label: "失败",
+      detail: props.error,
+    };
+  }
+  if (!props.connected) {
+    return {
+      key: "waiting",
+      label: "等待中",
+      detail: "等待连接到网关后继续。",
+    };
+  }
+  if (props.sending || props.stream !== null || props.canAbort) {
+    return {
+      key: "running",
+      label: "执行中",
+      detail: "正在处理你的请求。",
+    };
+  }
+  return {
+    key: "ready",
+    label: "就绪",
+    detail: "已连接，随时可开始。",
+  };
+}
+
+function describeRecentSession(row: GatewaySessionRow): string {
+  if (row.status === "running") {
+    return "执行中";
+  }
+  if (row.status === "failed" || row.status === "timeout" || row.status === "killed") {
+    return "上次执行未完成";
+  }
+  return "最近完成";
+}
+
+function resolveRecentActivities(props: ChatProps): GatewaySessionRow[] {
+  return (props.sessions?.sessions ?? []).filter((row) => row.key !== props.sessionKey).slice(0, 3);
+}
+
+function activeSessionTitle(rows: GatewaySessionRow[], sessionKey: string): string | null {
+  const row = rows.find((entry) => entry.key === sessionKey);
+  if (!row) {
+    return null;
+  }
+  return row.displayName || row.label || row.key;
+}
+
 function renderWelcomeState(props: ChatProps): TemplateResult {
-  const name = props.assistantName || "Assistant";
-  const avatar = resolveAgentAvatarUrl({
-    identity: {
-      avatar: props.assistantAvatar ?? undefined,
-      avatarUrl: props.assistantAvatarUrl ?? undefined,
-    },
-  });
   const logoUrl = agentLogoUrl(props.basePath ?? "");
+  const status = resolveHomeStatus(props);
+  const sessionCount = props.sessions?.sessions?.length ?? 0;
+  const assistantTitle = props.assistantName?.trim() || "Discover";
+  const assistantAvatar =
+    resolveAgentAvatarUrl({
+      identity: {
+        avatar: props.assistantAvatar ?? undefined,
+        avatarUrl: props.assistantAvatarUrl ?? undefined,
+      },
+    }) ?? logoUrl;
 
   return html`
     <div class="agent-chat__welcome" style="--agent-color: var(--accent)">
-      <div class="agent-chat__welcome-glow"></div>
-      ${avatar
-        ? html`<img
-            src=${avatar}
-            alt=${name}
-            style="width:56px; height:56px; border-radius:50%; object-fit:cover;"
-          />`
-        : html`<div class="agent-chat__avatar agent-chat__avatar--logo">
-            <img src=${logoUrl} alt="OpenClaw" />
-          </div>`}
-      <h2>${name}</h2>
-      <div class="agent-chat__badges">
-        <span class="agent-chat__badge"><img src=${logoUrl} alt="" /> Ready to chat</span>
+      <div class="agent-chat__welcome-card">
+        <div class="agent-chat__welcome-brand">
+          <div class="agent-chat__avatar agent-chat__avatar--logo">
+            <img src=${assistantAvatar} alt=${assistantTitle} />
+          </div>
+          <div class="agent-chat__welcome-copy">
+            <div class="agent-chat__welcome-kicker">Discover</div>
+            <h2>${assistantTitle}</h2>
+            <div class="agent-chat__welcome-subtitle">你的专属桌面智能助手</div>
+          </div>
+        </div>
+        <div class="agent-chat__welcome-status">
+          <span class="agent-chat__badge" data-status=${status.key}>${status.label}</span>
+          <div class="agent-chat__welcome-status-detail">${status.detail}</div>
+        </div>
+        <p class="agent-chat__hint">
+          告诉 Discover 你想做什么，它会帮你拆解任务、推进进度并整理结果。
+        </p>
+        <div class="agent-chat__welcome-actions">
+          <button type="button" class="btn primary" @click=${props.onNewSession}>新对话</button>
+          <span class="agent-chat__welcome-actions-note">从一个全新的话题开始，也可以继续刚刚的任务。</span>
+        </div>
+        <div class="agent-chat__welcome-stats" aria-label="首页摘要">
+          <div class="agent-chat__welcome-stat">
+            <span class="agent-chat__welcome-stat-label">当前状态</span>
+            <span class="agent-chat__welcome-stat-value">${status.label}</span>
+          </div>
+          <div class="agent-chat__welcome-stat">
+            <span class="agent-chat__welcome-stat-label">最近记录</span>
+            <span class="agent-chat__welcome-stat-value">${sessionCount}</span>
+          </div>
+          <div class="agent-chat__welcome-stat">
+            <span class="agent-chat__welcome-stat-label">开始方式</span>
+            <span class="agent-chat__welcome-stat-value">输入一句话</span>
+          </div>
+        </div>
+        <div class="agent-chat__section-head">
+          <div class="agent-chat__section-title">快捷任务</div>
+          <div class="agent-chat__section-subtitle">从常见动作开始，会更快进入状态。</div>
+        </div>
+        <div class="agent-chat__suggestions" aria-label="快捷任务">
+          ${WELCOME_SUGGESTIONS.map(
+            (text) => html`
+              <button
+                type="button"
+                class="agent-chat__suggestion"
+                @click=${() => {
+                  props.onDraftChange(text);
+                  props.onSend();
+                }}
+              >
+                ${text}
+              </button>
+            `,
+          )}
+        </div>
       </div>
-      <p class="agent-chat__hint">Type a message below &middot; <kbd>/</kbd> for commands</p>
-      <div class="agent-chat__suggestions">
-        ${WELCOME_SUGGESTIONS.map(
-          (text) => html`
+    </div>
+  `;
+}
+
+function renderHomeRecentSection(props: ChatProps): TemplateResult {
+  const recentActivities = resolveRecentActivities(props);
+  if (recentActivities.length === 0) {
+    return html`
+      <section class="agent-chat__recent agent-chat__recent--empty" aria-label="最近动作">
+        <div class="agent-chat__section-head agent-chat__recent-head">
+          <div class="agent-chat__section-title">最近动作</div>
+          <div class="agent-chat__section-subtitle">第一次使用时，这里会显示你刚刚完成的任务和结果。</div>
+        </div>
+      </section>
+    `;
+  }
+  return html`
+    <section class="agent-chat__recent" aria-label="最近动作">
+      <div class="agent-chat__section-head agent-chat__recent-head">
+        <div class="agent-chat__section-title">最近动作</div>
+        <div class="agent-chat__section-subtitle">继续上一次任务，或快速回到刚刚的记录。</div>
+      </div>
+      <div class="agent-chat__recent-grid">
+        ${recentActivities.map((session) => {
+          const title = session.displayName || session.label || session.key;
+          const updatedLabel = session.updatedAt ? formatRelativeTimestamp(session.updatedAt) : "刚刚同步";
+          const meta = session.model
+            ? `${session.modelProvider ? `${session.modelProvider} · ` : ""}${session.model}`
+            : "默认模型";
+          return html`
             <button
               type="button"
-              class="agent-chat__suggestion"
-              @click=${() => {
-                props.onDraftChange(text);
-                props.onSend();
-              }}
+              class="agent-chat__recent-card"
+              @click=${() => props.onSessionSelect?.(session.key)}
             >
-              ${text}
+              <span class="agent-chat__recent-card-title">${title}</span>
+              <span class="agent-chat__recent-card-meta">${describeRecentSession(session)}</span>
+              <span class="agent-chat__recent-card-detail">${meta}</span>
+              <span class="agent-chat__recent-card-time">${updatedLabel}</span>
             </button>
-          `,
-        )}
+          `;
+        })}
+      </div>
+    </section>
+  `;
+}
+
+function renderWorkspaceHeader(props: ChatProps): TemplateResult {
+  const logoUrl = agentLogoUrl(props.basePath ?? "");
+  const status = resolveHomeStatus(props);
+  const title =
+    activeSessionTitle(props.sessions?.sessions ?? [], props.sessionKey) || "当前对话";
+  const assistantTitle = props.assistantName?.trim() || "Discover";
+  const assistantAvatar =
+    resolveAgentAvatarUrl({
+      identity: {
+        avatar: props.assistantAvatar ?? undefined,
+        avatarUrl: props.assistantAvatarUrl ?? undefined,
+      },
+    }) ?? logoUrl;
+  return html`
+    <div class="chat-workspace__header">
+      <div class="chat-workspace__brand">
+        <div class="agent-chat__avatar agent-chat__avatar--logo chat-workspace__avatar">
+          <img src=${assistantAvatar} alt=${assistantTitle} />
+        </div>
+        <div class="chat-workspace__copy">
+          <div class="chat-workspace__eyebrow">${assistantTitle}</div>
+          <div class="chat-workspace__title">${title}</div>
+          <div class="chat-workspace__subtitle">持续交流、补充信息、推进任务执行。</div>
+        </div>
+      </div>
+      <div class="chat-workspace__meta">
+        <span class="agent-chat__badge" data-status=${status.key}>${status.label}</span>
+        <button type="button" class="btn btn--ghost" @click=${props.onNewSession}>新对话</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderComposerBar(
+  props: ChatProps,
+  requestUpdate: () => void,
+  getDraft: () => string,
+  inputHistory: InputHistory,
+  placeholder: string,
+  tokens: string | null,
+  canAbort: boolean,
+  isBusy: boolean,
+  handleKeyDown: (e: KeyboardEvent) => void,
+  handleInput: (e: Event) => void,
+  home: boolean,
+): TemplateResult {
+  return html`
+    <div class="agent-chat__input ${home ? "agent-chat__input--home" : ""}">
+      ${home
+        ? html`
+            <div class="agent-chat__input-head">
+              <span class="agent-chat__input-title">在这里发消息</span>
+              <span class="agent-chat__input-note">直接输入你的问题、目标或想让 Discover 帮你做的事</span>
+            </div>
+          `
+        : nothing}
+      ${renderSlashMenu(requestUpdate, props)} ${renderAttachmentPreview(props)}
+
+      <input
+        type="file"
+        accept=${CHAT_ATTACHMENT_ACCEPT}
+        multiple
+        class="agent-chat__file-input"
+        @change=${(e: Event) => handleFileSelect(e, props)}
+      />
+
+      ${vs.sttRecording && vs.sttInterimText
+        ? html`<div class="agent-chat__stt-interim">${vs.sttInterimText}</div>`
+        : nothing}
+
+      <textarea
+        ${ref((el) => el && adjustTextareaHeight(el as HTMLTextAreaElement))}
+        .value=${props.draft}
+        dir=${detectTextDirection(props.draft)}
+        ?disabled=${!props.connected}
+        @keydown=${handleKeyDown}
+        @input=${handleInput}
+        @paste=${(e: ClipboardEvent) => handlePaste(e, props)}
+        placeholder=${vs.sttRecording ? "正在聆听…" : placeholder}
+        rows="1"
+      ></textarea>
+
+      <div class="agent-chat__toolbar">
+        <div class="agent-chat__toolbar-left">
+          <button
+            class="agent-chat__input-btn"
+            @click=${() => {
+              document.querySelector<HTMLInputElement>(".agent-chat__file-input")?.click();
+            }}
+            title="添加文件"
+            aria-label="添加文件"
+            ?disabled=${!props.connected}
+          >
+            ${icons.paperclip}
+          </button>
+
+          ${isSttSupported()
+            ? html`
+                <button
+                  class="agent-chat__input-btn ${vs.sttRecording
+                    ? "agent-chat__input-btn--recording"
+                    : ""}"
+                  @click=${() => {
+                    if (vs.sttRecording) {
+                      stopStt();
+                      vs.sttRecording = false;
+                      vs.sttInterimText = "";
+                      requestUpdate();
+                    } else {
+                      const started = startStt({
+                        onTranscript: (text, isFinal) => {
+                          if (isFinal) {
+                            const current = getDraft();
+                            const sep = current && !current.endsWith(" ") ? " " : "";
+                            props.onDraftChange(current + sep + text);
+                            vs.sttInterimText = "";
+                          } else {
+                            vs.sttInterimText = text;
+                          }
+                          requestUpdate();
+                        },
+                        onStart: () => {
+                          vs.sttRecording = true;
+                          requestUpdate();
+                        },
+                        onEnd: () => {
+                          vs.sttRecording = false;
+                          vs.sttInterimText = "";
+                          requestUpdate();
+                        },
+                        onError: () => {
+                          vs.sttRecording = false;
+                          vs.sttInterimText = "";
+                          requestUpdate();
+                        },
+                      });
+                      if (started) {
+                        vs.sttRecording = true;
+                        requestUpdate();
+                      }
+                    }
+                  }}
+                  title=${vs.sttRecording ? "停止录音" : "语音输入"}
+                  ?disabled=${!props.connected}
+                >
+                  ${vs.sttRecording ? icons.micOff : icons.mic}
+                </button>
+              `
+            : nothing}
+          ${tokens ? html`<span class="agent-chat__token-count">${tokens}</span>` : nothing}
+        </div>
+
+        <div class="agent-chat__toolbar-right">
+          ${nothing /* search hidden for now */}
+          ${canAbort
+            ? nothing
+            : html`
+                <button
+                  class="btn btn--ghost"
+                  @click=${props.onNewSession}
+                  title="新会话"
+                  aria-label="新会话"
+                >
+                  ${icons.plus}
+                </button>
+              `}
+          <button
+            class="btn btn--ghost"
+            @click=${() => exportMarkdown(props)}
+            title="导出"
+            aria-label="导出对话"
+            ?disabled=${props.messages.length === 0}
+          >
+            ${icons.download}
+          </button>
+
+          ${canAbort && (isBusy || props.sending)
+            ? html`
+                <button
+                  class="chat-send-btn chat-send-btn--stop"
+                  @click=${props.onAbort}
+                  title="停止"
+                  aria-label="停止生成"
+                >
+                  ${icons.stop}
+                </button>
+              `
+            : html`
+                <button
+                  class="chat-send-btn"
+                  @click=${() => {
+                    if (props.draft.trim()) {
+                      inputHistory.push(props.draft);
+                    }
+                    props.onSend();
+                  }}
+                  ?disabled=${!props.connected || props.sending}
+                  title=${isBusy ? "排队" : "发送"}
+                  aria-label=${isBusy ? "将消息排队" : "发送消息"}
+                >
+                  ${icons.send}
+                </button>
+              `}
+        </div>
       </div>
     </div>
   `;
@@ -684,8 +1023,8 @@ function renderSearchBar(requestUpdate: () => void): TemplateResult | typeof not
       ${icons.search}
       <input
         type="text"
-        placeholder="Search messages..."
-        aria-label="Search messages"
+        placeholder="搜索消息…"
+        aria-label="搜索消息"
         .value=${vs.searchQuery}
         @input=${(e: Event) => {
           vs.searchQuery = (e.target as HTMLInputElement).value;
@@ -694,7 +1033,7 @@ function renderSearchBar(requestUpdate: () => void): TemplateResult | typeof not
       />
       <button
         class="btn btn--ghost"
-        aria-label="Close search"
+        aria-label="关闭搜索"
         @click=${() => {
           vs.searchOpen = false;
           vs.searchQuery = "";
@@ -735,7 +1074,7 @@ function renderPinnedSection(
           requestUpdate();
         }}
       >
-        ${icons.bookmark} ${entries.length} pinned
+        ${icons.bookmark} ${entries.length} 条固定内容
         <span class="collapse-chevron ${vs.pinnedExpanded ? "" : "collapse-chevron--collapsed"}"
           >${icons.chevronDown}</span
         >
@@ -747,7 +1086,7 @@ function renderPinnedSection(
                 ({ index, text, role }) => html`
                   <div class="agent-chat__pinned-item">
                     <span class="agent-chat__pinned-role"
-                      >${role === "user" ? "You" : "Assistant"}</span
+                      >${role === "user" ? "你" : "助手"}</span
                     >
                     <span class="agent-chat__pinned-text"
                       >${text.slice(0, 100)}${text.length > 100 ? "..." : ""}</span
@@ -758,7 +1097,7 @@ function renderPinnedSection(
                         pinned.unpin(index);
                         requestUpdate();
                       }}
-                      title="Unpin"
+                      title="取消固定"
                     >
                       ${icons.x}
                     </button>
@@ -783,7 +1122,7 @@ function renderSlashMenu(
   // Arg-picker mode: show options for the selected command
   if (vs.slashMenuMode === "args" && vs.slashMenuCommand && vs.slashMenuArgItems.length > 0) {
     return html`
-      <div class="slash-menu" role="listbox" aria-label="Command arguments">
+      <div class="slash-menu" role="listbox" aria-label="命令参数">
         <div class="slash-menu-group">
           <div class="slash-menu-group__label">
             /${vs.slashMenuCommand.name} ${vs.slashMenuCommand.description}
@@ -810,7 +1149,7 @@ function renderSlashMenu(
           )}
         </div>
         <div class="slash-menu-footer">
-          <kbd>↑↓</kbd> navigate <kbd>Tab</kbd> fill <kbd>Enter</kbd> run <kbd>Esc</kbd> close
+          <kbd>↑↓</kbd> 选择 <kbd>Tab</kbd> 填入 <kbd>Enter</kbd> 执行 <kbd>Esc</kbd> 关闭
         </div>
       </div>
     `;
@@ -860,9 +1199,9 @@ function renderSlashMenu(
               ${cmd.args ? html`<span class="slash-menu-args">${cmd.args}</span>` : nothing}
               <span class="slash-menu-desc">${cmd.description}</span>
               ${cmd.argOptions?.length
-                ? html`<span class="slash-menu-badge">${cmd.argOptions.length} options</span>`
+                ? html`<span class="slash-menu-badge">${cmd.argOptions.length} 个选项</span>`
                 : cmd.executeLocal && !cmd.args
-                  ? html` <span class="slash-menu-badge">instant</span> `
+                  ? html` <span class="slash-menu-badge">立即执行</span> `
                   : nothing}
             </div>
           `,
@@ -872,10 +1211,10 @@ function renderSlashMenu(
   }
 
   return html`
-    <div class="slash-menu" role="listbox" aria-label="Slash commands">
+    <div class="slash-menu" role="listbox" aria-label="斜杠命令">
       ${sections}
       <div class="slash-menu-footer">
-        <kbd>↑↓</kbd> navigate <kbd>Tab</kbd> fill <kbd>Enter</kbd> select <kbd>Esc</kbd> close
+        <kbd>↑↓</kbd> 选择 <kbd>Tab</kbd> 填入 <kbd>Enter</kbd> 选中 <kbd>Esc</kbd> 关闭
       </div>
     </div>
   `;
@@ -883,7 +1222,7 @@ function renderSlashMenu(
 
 export function renderChat(props: ChatProps) {
   const canCompose = props.connected;
-  const isBusy = props.sending || props.stream !== null || props.canAbort;
+  const isBusy = Boolean(props.sending || props.stream !== null || props.canAbort);
   const canAbort = Boolean(props.canAbort && props.onAbort);
   const activeSession = props.sessions?.sessions?.find((row) => row.key === props.sessionKey);
   const reasoningLevel = activeSession?.reasoningLevel ?? "off";
@@ -906,9 +1245,9 @@ export function renderChat(props: ChatProps) {
 
   const placeholder = props.connected
     ? hasAttachments
-      ? "Add a message or paste more images..."
-      : `Message ${props.assistantName || "agent"} (Enter to send)`
-    : "Connect to the gateway to start chatting...";
+      ? "继续补充任务，或直接粘贴图片…"
+      : "告诉 Discover 你想做什么…"
+    : "等待 Discover 连接…";
 
   const requestUpdate = props.onRequestUpdate ?? (() => {});
   const getDraft = props.getDraft ?? (() => props.draft);
@@ -933,109 +1272,6 @@ export function renderChat(props: ChatProps) {
 
   const chatItems = buildChatItems(props);
   const isEmpty = chatItems.length === 0 && !props.loading;
-
-  const thread = html`
-    <div
-      class="chat-thread"
-      role="log"
-      aria-live="polite"
-      @scroll=${props.onChatScroll}
-      @click=${handleCodeBlockCopy}
-    >
-      <div class="chat-thread-inner">
-        ${props.loading
-          ? html`
-              <div class="chat-loading-skeleton" aria-label="Loading chat">
-                <div class="chat-line assistant">
-                  <div class="chat-msg">
-                    <div class="chat-bubble">
-                      <div
-                        class="skeleton skeleton-line skeleton-line--long"
-                        style="margin-bottom: 8px"
-                      ></div>
-                      <div
-                        class="skeleton skeleton-line skeleton-line--medium"
-                        style="margin-bottom: 8px"
-                      ></div>
-                      <div class="skeleton skeleton-line skeleton-line--short"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="chat-line user" style="margin-top: 12px">
-                  <div class="chat-msg">
-                    <div class="chat-bubble">
-                      <div class="skeleton skeleton-line skeleton-line--medium"></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="chat-line assistant" style="margin-top: 12px">
-                  <div class="chat-msg">
-                    <div class="chat-bubble">
-                      <div
-                        class="skeleton skeleton-line skeleton-line--long"
-                        style="margin-bottom: 8px"
-                      ></div>
-                      <div class="skeleton skeleton-line skeleton-line--short"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            `
-          : nothing}
-        ${isEmpty && !vs.searchOpen ? renderWelcomeState(props) : nothing}
-        ${isEmpty && vs.searchOpen
-          ? html` <div class="agent-chat__empty">No matching messages</div> `
-          : nothing}
-        ${repeat(
-          chatItems,
-          (item) => item.key,
-          (item) => {
-            if (item.kind === "divider") {
-              return html`
-                <div class="chat-divider" role="separator" data-ts=${String(item.timestamp)}>
-                  <span class="chat-divider__line"></span>
-                  <span class="chat-divider__label">${item.label}</span>
-                  <span class="chat-divider__line"></span>
-                </div>
-              `;
-            }
-            if (item.kind === "reading-indicator") {
-              return renderReadingIndicatorGroup(assistantIdentity, props.basePath);
-            }
-            if (item.kind === "stream") {
-              return renderStreamingGroup(
-                item.text,
-                item.startedAt,
-                props.onOpenSidebar,
-                assistantIdentity,
-                props.basePath,
-              );
-            }
-            if (item.kind === "group") {
-              if (deleted.has(item.key)) {
-                return nothing;
-              }
-              return renderMessageGroup(item, {
-                onOpenSidebar: props.onOpenSidebar,
-                showReasoning,
-                showToolCalls: props.showToolCalls,
-                assistantName: props.assistantName,
-                assistantAvatar: assistantIdentity.avatar,
-                basePath: props.basePath,
-                contextWindow:
-                  activeSession?.contextTokens ?? props.sessions?.defaults?.contextTokens ?? null,
-                onDelete: () => {
-                  deleted.delete(item.key);
-                  requestUpdate();
-                },
-              });
-            }
-            return nothing;
-          },
-        )}
-      </div>
-    </div>
-  `;
 
   const handleKeyDown = (e: KeyboardEvent) => {
     // Slash menu navigation — arg mode
@@ -1155,6 +1391,124 @@ export function renderChat(props: ChatProps) {
     props.onDraftChange(target.value);
   };
 
+  const homeMode = isEmpty && !vs.searchOpen;
+  const renderComposer = (home: boolean) =>
+    renderComposerBar(
+      props,
+      requestUpdate,
+      getDraft,
+      inputHistory,
+      placeholder,
+      tokens,
+      canAbort,
+      isBusy,
+      handleKeyDown,
+      handleInput,
+      home,
+    );
+
+  const thread = html`
+    <div
+      class="chat-thread"
+      role="log"
+      aria-live="polite"
+      @scroll=${props.onChatScroll}
+      @click=${handleCodeBlockCopy}
+    >
+      <div class="chat-thread-inner">
+        ${props.loading
+          ? html`
+              <div class="chat-loading-skeleton" aria-label="正在加载对话">
+                <div class="chat-line assistant">
+                  <div class="chat-msg">
+                    <div class="chat-bubble">
+                      <div
+                        class="skeleton skeleton-line skeleton-line--long"
+                        style="margin-bottom: 8px"
+                      ></div>
+                      <div
+                        class="skeleton skeleton-line skeleton-line--medium"
+                        style="margin-bottom: 8px"
+                      ></div>
+                      <div class="skeleton skeleton-line skeleton-line--short"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="chat-line user" style="margin-top: 12px">
+                  <div class="chat-msg">
+                    <div class="chat-bubble">
+                      <div class="skeleton skeleton-line skeleton-line--medium"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="chat-line assistant" style="margin-top: 12px">
+                  <div class="chat-msg">
+                    <div class="chat-bubble">
+                      <div
+                        class="skeleton skeleton-line skeleton-line--long"
+                        style="margin-bottom: 8px"
+                      ></div>
+                      <div class="skeleton skeleton-line skeleton-line--short"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `
+          : nothing}
+        ${isEmpty && vs.searchOpen
+          ? html` <div class="agent-chat__empty">没有匹配的消息</div> `
+          : nothing}
+        ${repeat(
+          chatItems,
+          (item) => item.key,
+          (item) => {
+            if (item.kind === "divider") {
+              return html`
+                <div class="chat-divider" role="separator" data-ts=${String(item.timestamp)}>
+                  <span class="chat-divider__line"></span>
+                  <span class="chat-divider__label">${item.label}</span>
+                  <span class="chat-divider__line"></span>
+                </div>
+              `;
+            }
+            if (item.kind === "reading-indicator") {
+              return renderReadingIndicatorGroup(assistantIdentity, props.basePath);
+            }
+            if (item.kind === "stream") {
+              return renderStreamingGroup(
+                item.text,
+                item.startedAt,
+                props.onOpenSidebar,
+                assistantIdentity,
+                props.basePath,
+              );
+            }
+            if (item.kind === "group") {
+              if (deleted.has(item.key)) {
+                return nothing;
+              }
+              return renderMessageGroup(item, {
+                onOpenSidebar: props.onOpenSidebar,
+                showReasoning,
+                showToolCalls: props.showToolCalls,
+                assistantName: props.assistantName,
+                assistantAvatar: assistantIdentity.avatar,
+                basePath: props.basePath,
+                contextWindow:
+                  activeSession?.contextTokens ?? props.sessions?.defaults?.contextTokens ?? null,
+                onDelete: () => {
+                  deleted.delete(item.key);
+                  requestUpdate();
+                },
+              });
+            }
+            return nothing;
+          },
+        )}
+      </div>
+    </div>
+  `;
+
   return html`
     <section
       class="card chat"
@@ -1169,62 +1523,77 @@ export function renderChat(props: ChatProps) {
               class="chat-focus-exit"
               type="button"
               @click=${props.onToggleFocusMode}
-              aria-label="Exit focus mode"
-              title="Exit focus mode"
+              aria-label="退出专注模式"
+              title="退出专注模式"
             >
               ${icons.x}
             </button>
           `
         : nothing}
-      ${renderSearchBar(requestUpdate)} ${renderPinnedSection(props, pinned, requestUpdate)}
+      ${vs.searchOpen ? renderSearchBar(requestUpdate) : nothing}
 
-      <div class="chat-split-container ${sidebarOpen ? "chat-split-container--open" : ""}">
-        <div
-          class="chat-main"
-          style="flex: ${sidebarOpen ? `0 0 ${splitRatio * 100}%` : "1 1 100%"}"
-        >
-          ${thread}
-        </div>
-
-        ${sidebarOpen
-          ? html`
-              <resizable-divider
-                .splitRatio=${splitRatio}
-                @resize=${(e: CustomEvent) => props.onSplitRatioChange?.(e.detail.splitRatio)}
-              ></resizable-divider>
-              <div class="chat-sidebar">
-                ${renderMarkdownSidebar({
-                  content: props.sidebarContent ?? null,
-                  error: props.sidebarError ?? null,
-                  onClose: props.onCloseSidebar!,
-                  onViewRawText: () => {
-                    if (!props.sidebarContent || !props.onOpenSidebar) {
-                      return;
-                    }
-                    props.onOpenSidebar(`\`\`\`\n${props.sidebarContent}\n\`\`\``);
-                  },
-                })}
+      ${homeMode
+        ? html`
+            <div class="chat-home">
+              <div class="chat-home__hero">
+                <div class="chat-home__composer">${renderComposer(true)}</div>
+                ${renderWelcomeState(props)}
               </div>
-            `
-          : nothing}
-      </div>
+              ${renderHomeRecentSection(props)}
+            </div>
+          `
+        : html`
+            ${renderPinnedSection(props, pinned, requestUpdate)}
+            <div class="chat-split-container ${sidebarOpen ? "chat-split-container--open" : ""}">
+              <div
+                class="chat-main chat-main--workspace"
+                style="flex: ${sidebarOpen ? `0 0 ${splitRatio * 100}%` : "1 1 100%"}"
+              >
+                ${renderWorkspaceHeader(props)}
+                ${thread}
+              </div>
+
+              ${sidebarOpen
+                ? html`
+                    <resizable-divider
+                      .splitRatio=${splitRatio}
+                      @resize=${(e: CustomEvent) => props.onSplitRatioChange?.(e.detail.splitRatio)}
+                    ></resizable-divider>
+                    <div class="chat-sidebar">
+                      ${renderMarkdownSidebar({
+                        content: props.sidebarContent ?? null,
+                        error: props.sidebarError ?? null,
+                        onClose: props.onCloseSidebar!,
+                        onViewRawText: () => {
+                          if (!props.sidebarContent || !props.onOpenSidebar) {
+                            return;
+                          }
+                          props.onOpenSidebar(`\`\`\`\n${props.sidebarContent}\n\`\`\``);
+                        },
+                      })}
+                    </div>
+                  `
+                : nothing}
+            </div>
+            ${renderComposer(false)}
+          `}
 
       ${props.queue.length
         ? html`
             <div class="chat-queue" role="status" aria-live="polite">
-              <div class="chat-queue__title">Queued (${props.queue.length})</div>
+              <div class="chat-queue__title">已排队（${props.queue.length}）</div>
               <div class="chat-queue__list">
                 ${props.queue.map(
                   (item) => html`
                     <div class="chat-queue__item">
                       <div class="chat-queue__text">
                         ${item.text ||
-                        (item.attachments?.length ? `Image (${item.attachments.length})` : "")}
+                        (item.attachments?.length ? `图片（${item.attachments.length} 张）` : "")}
                       </div>
                       <button
                         class="btn chat-queue__remove"
                         type="button"
-                        aria-label="Remove queued message"
+                        aria-label="移除排队消息"
                         @click=${() => props.onQueueRemove(item.id)}
                       >
                         ${icons.x}
@@ -1242,163 +1611,10 @@ export function renderChat(props: ChatProps) {
       ${props.showNewMessages
         ? html`
             <button class="chat-new-messages" type="button" @click=${props.onScrollToBottom}>
-              ${icons.arrowDown} New messages
+              ${icons.arrowDown} 新消息
             </button>
           `
         : nothing}
-
-      <!-- Input bar -->
-      <div class="agent-chat__input">
-        ${renderSlashMenu(requestUpdate, props)} ${renderAttachmentPreview(props)}
-
-        <input
-          type="file"
-          accept=${CHAT_ATTACHMENT_ACCEPT}
-          multiple
-          class="agent-chat__file-input"
-          @change=${(e: Event) => handleFileSelect(e, props)}
-        />
-
-        ${vs.sttRecording && vs.sttInterimText
-          ? html`<div class="agent-chat__stt-interim">${vs.sttInterimText}</div>`
-          : nothing}
-
-        <textarea
-          ${ref((el) => el && adjustTextareaHeight(el as HTMLTextAreaElement))}
-          .value=${props.draft}
-          dir=${detectTextDirection(props.draft)}
-          ?disabled=${!props.connected}
-          @keydown=${handleKeyDown}
-          @input=${handleInput}
-          @paste=${(e: ClipboardEvent) => handlePaste(e, props)}
-          placeholder=${vs.sttRecording ? "Listening..." : placeholder}
-          rows="1"
-        ></textarea>
-
-        <div class="agent-chat__toolbar">
-          <div class="agent-chat__toolbar-left">
-            <button
-              class="agent-chat__input-btn"
-              @click=${() => {
-                document.querySelector<HTMLInputElement>(".agent-chat__file-input")?.click();
-              }}
-              title="Attach file"
-              aria-label="Attach file"
-              ?disabled=${!props.connected}
-            >
-              ${icons.paperclip}
-            </button>
-
-            ${isSttSupported()
-              ? html`
-                  <button
-                    class="agent-chat__input-btn ${vs.sttRecording
-                      ? "agent-chat__input-btn--recording"
-                      : ""}"
-                    @click=${() => {
-                      if (vs.sttRecording) {
-                        stopStt();
-                        vs.sttRecording = false;
-                        vs.sttInterimText = "";
-                        requestUpdate();
-                      } else {
-                        const started = startStt({
-                          onTranscript: (text, isFinal) => {
-                            if (isFinal) {
-                              const current = getDraft();
-                              const sep = current && !current.endsWith(" ") ? " " : "";
-                              props.onDraftChange(current + sep + text);
-                              vs.sttInterimText = "";
-                            } else {
-                              vs.sttInterimText = text;
-                            }
-                            requestUpdate();
-                          },
-                          onStart: () => {
-                            vs.sttRecording = true;
-                            requestUpdate();
-                          },
-                          onEnd: () => {
-                            vs.sttRecording = false;
-                            vs.sttInterimText = "";
-                            requestUpdate();
-                          },
-                          onError: () => {
-                            vs.sttRecording = false;
-                            vs.sttInterimText = "";
-                            requestUpdate();
-                          },
-                        });
-                        if (started) {
-                          vs.sttRecording = true;
-                          requestUpdate();
-                        }
-                      }
-                    }}
-                    title=${vs.sttRecording ? "Stop recording" : "Voice input"}
-                    ?disabled=${!props.connected}
-                  >
-                    ${vs.sttRecording ? icons.micOff : icons.mic}
-                  </button>
-                `
-              : nothing}
-            ${tokens ? html`<span class="agent-chat__token-count">${tokens}</span>` : nothing}
-          </div>
-
-          <div class="agent-chat__toolbar-right">
-            ${nothing /* search hidden for now */}
-            ${canAbort
-              ? nothing
-              : html`
-                  <button
-                    class="btn btn--ghost"
-                    @click=${props.onNewSession}
-                    title="New session"
-                    aria-label="New session"
-                  >
-                    ${icons.plus}
-                  </button>
-                `}
-            <button
-              class="btn btn--ghost"
-              @click=${() => exportMarkdown(props)}
-              title="Export"
-              aria-label="Export chat"
-              ?disabled=${props.messages.length === 0}
-            >
-              ${icons.download}
-            </button>
-
-            ${canAbort && (isBusy || props.sending)
-              ? html`
-                  <button
-                    class="chat-send-btn chat-send-btn--stop"
-                    @click=${props.onAbort}
-                    title="Stop"
-                    aria-label="Stop generating"
-                  >
-                    ${icons.stop}
-                  </button>
-                `
-              : html`
-                  <button
-                    class="chat-send-btn"
-                    @click=${() => {
-                      if (props.draft.trim()) {
-                        inputHistory.push(props.draft);
-                      }
-                      props.onSend();
-                    }}
-                    ?disabled=${!props.connected || props.sending}
-                    title=${isBusy ? "Queue" : "Send"}
-                    aria-label=${isBusy ? "Queue message" : "Send message"}
-                  >
-                    ${icons.send}
-                  </button>
-                `}
-          </div>
-        </div>
-      </div>
     </section>
   `;
 }
@@ -1458,15 +1674,15 @@ function buildChatItems(props: ChatProps): Array<ChatItem | MessageGroup> {
   const tools = Array.isArray(props.toolMessages) ? props.toolMessages : [];
   const historyStart = Math.max(0, history.length - CHAT_HISTORY_RENDER_LIMIT);
   if (historyStart > 0) {
-    items.push({
-      kind: "message",
-      key: "chat:history:notice",
-      message: {
-        role: "system",
-        content: `Showing last ${CHAT_HISTORY_RENDER_LIMIT} messages (${historyStart} hidden).`,
-        timestamp: Date.now(),
-      },
-    });
+      items.push({
+        kind: "message",
+        key: "chat:history:notice",
+        message: {
+          role: "system",
+          content: `仅显示最近 ${CHAT_HISTORY_RENDER_LIMIT} 条消息（已隐藏 ${historyStart} 条）。`,
+          timestamp: Date.now(),
+        },
+      });
   }
   for (let i = historyStart; i < history.length; i++) {
     const msg = history[i];
@@ -1480,7 +1696,7 @@ function buildChatItems(props: ChatProps): Array<ChatItem | MessageGroup> {
           typeof marker.id === "string"
             ? `divider:compaction:${marker.id}`
             : `divider:compaction:${normalized.timestamp}:${i}`,
-        label: "Compaction",
+        label: "上下文整理",
         timestamp: normalized.timestamp ?? Date.now(),
       });
       continue;

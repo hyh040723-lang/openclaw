@@ -23,6 +23,9 @@ export const TAB_GROUPS = [
   },
 ] as const;
 
+export const PRIMARY_NAV_TABS = ["chat", "skills", "config"] as const satisfies readonly Tab[];
+export const SECONDARY_NAV_TABS = [] as const satisfies readonly Tab[];
+
 export type Tab =
   | "agents"
   | "overview"

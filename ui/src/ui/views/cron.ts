@@ -350,6 +350,39 @@ function renderFieldLabel(text: string, required = false) {
   </span>`;
 }
 
+function formatTaskStatusLabel(job: CronJob): string {
+  if (!job.enabled) {
+    return "已暂停";
+  }
+  if (job.state?.lastStatus === "error") {
+    return "需要关注";
+  }
+  if (job.state?.lastStatus === "ok") {
+    return "正常";
+  }
+  return "待执行";
+}
+
+function summarizeTaskKind(job: CronJob): string {
+  if (job.schedule.kind === "cron") {
+    return "按计划循环执行";
+  }
+  if (job.schedule.kind === "every") {
+    return "按间隔重复执行";
+  }
+  return "单次提醒任务";
+}
+
+function summarizeRunStatus(entry: CronRunLogEntry): string {
+  if (entry.status === "error") {
+    return "失败";
+  }
+  if (entry.status === "skipped") {
+    return "已跳过";
+  }
+  return "成功";
+}
+
 export function renderCron(props: CronProps) {
   const isEditing = Boolean(props.editingJobId);
   const isAgentTurn = props.form.payloadKind === "agentTurn";
@@ -393,7 +426,47 @@ export function renderCron(props: CronProps) {
         ? t("cron.form.fixFields", { count: String(blockingFields.length) })
         : t("cron.form.fixFieldsPlural", { count: String(blockingFields.length) })
       : "";
+  const enabledJobs = props.jobs.filter((job) => job.enabled).length;
+  const attentionJobs = props.jobs.filter((job) => job.state?.lastStatus === "error").length;
+  const recentRuns = runs.slice(0, 4);
+  const featuredJobs = props.jobs.slice(0, 4);
+  const shouldOpenComposer = isEditing || props.jobs.length === 0;
   return html`
+    <section class="product-panel product-panel--hero">
+      <div class="product-panel__hero">
+        <div>
+          <div class="product-panel__kicker">Discover</div>
+          <h2 class="product-panel__title">任务</h2>
+          <p class="product-panel__subtitle">
+            在这里安排要做的事、查看自动化任务，并快速继续最近一次执行。
+          </p>
+        </div>
+        <div class="product-panel__actions">
+          <button class="btn primary" ?disabled=${props.busy} @click=${props.onAdd}>新建任务</button>
+          <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
+            ${props.loading ? "刷新中…" : "刷新状态"}
+          </button>
+        </div>
+      </div>
+      <div class="product-panel__stats">
+        <div class="product-stat">
+          <div class="product-stat__label">当前任务</div>
+          <div class="product-stat__value">${props.jobsTotal}</div>
+          <div class="product-stat__meta">已启用 ${enabledJobs} 个</div>
+        </div>
+        <div class="product-stat">
+          <div class="product-stat__label">自动化状态</div>
+          <div class="product-stat__value">${props.status?.enabled ? "已开启" : "已暂停"}</div>
+          <div class="product-stat__meta">下次唤醒 ${formatNextRun(props.status?.nextWakeAtMs ?? null)}</div>
+        </div>
+        <div class="product-stat">
+          <div class="product-stat__label">需要关注</div>
+          <div class="product-stat__value">${attentionJobs}</div>
+          <div class="product-stat__meta">${attentionJobs > 0 ? "有任务最近执行失败" : "最近运行稳定"}</div>
+        </div>
+      </div>
+    </section>
+
     <section class="card cron-summary-strip">
       <div class="cron-summary-strip__left">
         <div class="cron-summary-item">
@@ -425,6 +498,71 @@ export function renderCron(props: CronProps) {
       </div>
     </section>
 
+    <section class="product-grid product-grid--tasks">
+      <section class="card product-section-card">
+        <div class="product-section-card__head">
+          <div>
+            <div class="card-title">当前任务</div>
+            <div class="card-sub">先看正在使用的任务，再决定是否继续编辑或运行。</div>
+          </div>
+        </div>
+        ${featuredJobs.length === 0
+          ? html`<div class="product-empty">还没有任务。你可以先创建一个自动化任务，稍后再补充细节。</div>`
+          : html`<div class="product-card-grid">
+              ${featuredJobs.map(
+                (job) => html`
+                  <button class="product-mini-card" type="button" @click=${() => props.onLoadRuns(job.id)}>
+                    <span class="product-mini-card__header">
+                      <span class="product-mini-card__title">${job.name}</span>
+                      <span class="product-status-pill">${formatTaskStatusLabel(job)}</span>
+                    </span>
+                    <span class="product-mini-card__body">${summarizeTaskKind(job)}</span>
+                    <span class="product-mini-card__meta">${formatCronSchedule(job)}</span>
+                    <span class="product-mini-card__meta">
+                      下次执行 ${job.state?.nextRunAtMs ? formatRelativeTimestamp(job.state.nextRunAtMs) : "暂未安排"}
+                    </span>
+                  </button>
+                `,
+              )}
+            </div>`}
+      </section>
+
+      <section class="card product-section-card">
+        <div class="product-section-card__head">
+          <div>
+            <div class="card-title">最近执行</div>
+            <div class="card-sub">快速回看刚刚完成的任务结果。</div>
+          </div>
+        </div>
+        ${recentRuns.length === 0
+          ? html`<div class="product-empty">最近还没有执行记录。任务运行后会在这里出现。</div>`
+          : html`<div class="product-list">
+              ${recentRuns.map(
+                (entry) => html`
+                  <button
+                    class="product-list-item"
+                    type="button"
+                    @click=${() => {
+                      if (entry.jobId) {
+                        props.onLoadRuns(entry.jobId);
+                      }
+                    }}
+                  >
+                    <span class="product-list-item__title">${entry.jobName ?? entry.jobId}</span>
+                    <span class="product-list-item__status">${summarizeRunStatus(entry)}</span>
+                    <span class="product-list-item__body">
+                      ${entry.summary ?? entry.error ?? "已完成一次执行，可进入查看详情。"}
+                    </span>
+                    <span class="product-list-item__meta">
+                      ${formatRelativeTimestamp(entry.ts)}${entry.model ? ` · ${entry.model}` : ""}
+                    </span>
+                  </button>
+                `,
+              )}
+            </div>`}
+      </section>
+    </section>
+
     <section class="cron-workspace">
       <div class="cron-workspace-main">
         <section class="card">
@@ -443,7 +581,9 @@ export function renderCron(props: CronProps) {
               })}
             </div>
           </div>
-          <div class="filters" style="margin-top: 12px;">
+          <details class="product-disclosure" ?open=${hasActiveJobsFilters}>
+            <summary>筛选与排序</summary>
+            <div class="filters" style="margin-top: 12px;">
             <label class="field cron-filter-search">
               <span>${t("cron.jobs.searchJobs")}</span>
               <input
@@ -542,7 +682,8 @@ export function renderCron(props: CronProps) {
                 ${t("cron.jobs.reset")}
               </button>
             </label>
-          </div>
+            </div>
+          </details>
           ${props.jobs.length === 0
             ? html` <div class="muted" style="margin-top: 12px">${t("cron.jobs.noMatching")}</div> `
             : html`
@@ -585,8 +726,10 @@ export function renderCron(props: CronProps) {
               })}
             </div>
           </div>
-          <div class="cron-run-filters">
-            <div class="cron-run-filters__row cron-run-filters__row--primary">
+          <details class="product-disclosure">
+            <summary>筛选执行记录</summary>
+            <div class="cron-run-filters">
+              <div class="cron-run-filters__row cron-run-filters__row--primary">
               <label class="field">
                 <span>${t("cron.runs.scope")}</span>
                 <select
@@ -627,7 +770,7 @@ export function renderCron(props: CronProps) {
                 </select>
               </label>
             </div>
-            <div class="cron-run-filters__row cron-run-filters__row--secondary">
+              <div class="cron-run-filters__row cron-run-filters__row--secondary">
               ${renderRunFilterDropdown({
                 id: "status",
                 title: t("cron.runs.status"),
@@ -664,8 +807,9 @@ export function renderCron(props: CronProps) {
                   void props.onRunsFiltersChange({ cronRunsDeliveryStatuses: [] });
                 },
               })}
+              </div>
             </div>
-          </div>
+          </details>
           ${props.runsScope === "job" && props.runsJobId == null
             ? html`
                 <div class="muted" style="margin-top: 12px">${t("cron.runs.selectJobHint")}</div>
@@ -700,7 +844,9 @@ export function renderCron(props: CronProps) {
         <div class="card-sub">
           ${isEditing ? t("cron.form.updateSubtitle") : t("cron.form.createSubtitle")}
         </div>
-        <div class="cron-form">
+        <details class="product-disclosure" ?open=${shouldOpenComposer}>
+          <summary>${isEditing ? "继续编辑任务" : "展开任务表单"}</summary>
+          <div class="cron-form">
           <div class="cron-required-legend">
             <span class="cron-required-marker" aria-hidden="true">*</span> ${t(
               "cron.form.required",
@@ -1348,7 +1494,8 @@ export function renderCron(props: CronProps) {
                 </button>
               `
             : nothing}
-        </div>
+          </div>
+        </details>
       </section>
     </section>
 

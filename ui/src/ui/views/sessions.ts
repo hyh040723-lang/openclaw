@@ -65,6 +65,19 @@ const FAST_LEVELS = [
 const REASONING_LEVELS = ["", "off", "on", "stream"] as const;
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 
+function describeSessionStatus(row: GatewaySessionRow): string {
+  if (row.status === "running") {
+    return "执行中";
+  }
+  if (row.status === "failed" || row.status === "timeout" || row.status === "killed") {
+    return "失败";
+  }
+  if (row.status === "done") {
+    return "成功";
+  }
+  return "已记录";
+}
+
 function normalizeProviderId(provider?: string | null): string {
   if (!provider) {
     return "";
@@ -189,6 +202,12 @@ export function renderSessions(props: SessionsProps) {
   const totalPages = Math.max(1, Math.ceil(totalRows / props.pageSize));
   const page = Math.min(props.page, totalPages - 1);
   const paginated = paginateRows(sorted, page, props.pageSize);
+  const recentRows = sorted.slice(0, 6);
+  const successCount = rawRows.filter((row) => row.status === "done").length;
+  const failedCount = rawRows.filter(
+    (row) => row.status === "failed" || row.status === "timeout" || row.status === "killed",
+  ).length;
+  const runningCount = rawRows.filter((row) => row.status === "running").length;
 
   const sortHeader = (
     col: "key" | "kind" | "updated" | "tokens",
@@ -211,24 +230,126 @@ export function renderSessions(props: SessionsProps) {
   };
 
   return html`
+    <section class="product-panel product-panel--hero">
+      <div class="product-panel__hero">
+        <div>
+          <div class="product-panel__kicker">Discover</div>
+          <h2 class="product-panel__title">记录</h2>
+          <p class="product-panel__subtitle">
+            这里会保留最近的任务和结果，方便你快速回看、继续处理或进入详情。
+          </p>
+        </div>
+        <div class="product-panel__actions">
+          <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
+            ${props.loading ? "刷新中…" : "刷新记录"}
+          </button>
+        </div>
+      </div>
+      <div class="product-panel__stats">
+        <div class="product-stat">
+          <div class="product-stat__label">最近记录</div>
+          <div class="product-stat__value">${rawRows.length}</div>
+          <div class="product-stat__meta">当前筛选后 ${totalRows} 条</div>
+        </div>
+        <div class="product-stat">
+          <div class="product-stat__label">成功结果</div>
+          <div class="product-stat__value">${successCount}</div>
+          <div class="product-stat__meta">可继续查看详情或回到会话</div>
+        </div>
+        <div class="product-stat">
+          <div class="product-stat__label">进行中 / 失败</div>
+          <div class="product-stat__value">${runningCount} / ${failedCount}</div>
+          <div class="product-stat__meta">帮助你快速定位未完成内容</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="product-grid">
+      <section class="card product-section-card">
+        <div class="product-section-card__head">
+          <div>
+            <div class="card-title">最近记录</div>
+            <div class="card-sub">最近发生的任务和会话，按时间快速浏览。</div>
+          </div>
+        </div>
+        ${recentRows.length === 0
+          ? html`<div class="product-empty">暂时还没有记录。执行任务后会自动出现在这里。</div>`
+          : html`<div class="product-card-grid">
+              ${recentRows.map((row) => {
+                const canOpen = row.kind !== "global" && props.onNavigateToChat;
+                return html`
+                  <button
+                    class="product-mini-card"
+                    type="button"
+                    ?disabled=${!canOpen}
+                    @click=${() => {
+                      if (canOpen) {
+                        props.onNavigateToChat?.(row.key);
+                      }
+                    }}
+                  >
+                    <span class="product-mini-card__header">
+                      <span class="product-mini-card__title">${row.displayName || row.label || row.key}</span>
+                      <span class="product-status-pill">${describeSessionStatus(row)}</span>
+                    </span>
+                    <span class="product-mini-card__body">${row.kind === "group" ? "群组记录" : row.kind === "global" ? "全局记录" : "个人记录"}</span>
+                    <span class="product-mini-card__meta">${row.updatedAt ? formatRelativeTimestamp(row.updatedAt) : "刚刚同步"}</span>
+                    <span class="product-mini-card__meta">
+                      ${row.model ? `${row.modelProvider ? `${row.modelProvider} · ` : ""}${row.model}` : "默认模型"}
+                    </span>
+                  </button>
+                `;
+              })}
+            </div>`}
+      </section>
+
+      <section class="card product-section-card">
+        <div class="product-section-card__head">
+          <div>
+            <div class="card-title">最近结果</div>
+            <div class="card-sub">优先帮你看见成功、失败和未完成的结果状态。</div>
+          </div>
+        </div>
+        ${recentRows.length === 0
+          ? html`<div class="product-empty">还没有可展示的结果。</div>`
+          : html`<div class="product-list">
+              ${recentRows.slice(0, 4).map((row) => html`
+                <button
+                  class="product-list-item"
+                  type="button"
+                  ?disabled=${row.kind === "global" || !props.onNavigateToChat}
+                  @click=${() => props.onNavigateToChat?.(row.key)}
+                >
+                  <span class="product-list-item__title">${row.displayName || row.label || row.key}</span>
+                  <span class="product-list-item__status">${describeSessionStatus(row)}</span>
+                  <span class="product-list-item__body">
+                    ${row.totalTokens ? `本次共使用 ${formatSessionTokens(row)}` : "可进入详情查看完整上下文和结果。"}
+                  </span>
+                  <span class="product-list-item__meta">${row.updatedAt ? formatRelativeTimestamp(row.updatedAt) : "刚刚同步"}</span>
+                </button>
+              `)}
+            </div>`}
+      </section>
+    </section>
+
     <section class="card">
       <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
         <div>
-          <div class="card-title">Sessions</div>
+          <div class="card-title">更多记录</div>
           <div class="card-sub">
-            ${props.result
-              ? `Store: ${props.result.path}`
-              : "Active session keys and per-session overrides."}
+            ${props.result ? `记录路径：${props.result.path}` : "继续查看完整记录和详细控制。"}
           </div>
         </div>
         <button class="btn" ?disabled=${props.loading} @click=${props.onRefresh}>
-          ${props.loading ? "Loading…" : "Refresh"}
+          ${props.loading ? "加载中…" : "刷新"}
         </button>
       </div>
 
-      <div class="filters" style="margin-bottom: 12px;">
+      <details class="product-disclosure">
+        <summary>筛选与批量管理</summary>
+        <div class="filters" style="margin: 12px 0;">
         <label class="field-inline">
-          <span>Active</span>
+          <span>活跃时间</span>
           <input
             style="width: 72px;"
             placeholder="min"
@@ -243,7 +364,7 @@ export function renderSessions(props: SessionsProps) {
           />
         </label>
         <label class="field-inline">
-          <span>Limit</span>
+          <span>数量</span>
           <input
             style="width: 64px;"
             .value=${props.limit}
@@ -268,7 +389,7 @@ export function renderSessions(props: SessionsProps) {
                 includeUnknown: props.includeUnknown,
               })}
           />
-          <span>Global</span>
+          <span>包含全局</span>
         </label>
         <label class="field-inline checkbox">
           <input
@@ -282,9 +403,10 @@ export function renderSessions(props: SessionsProps) {
                 includeUnknown: (e.target as HTMLInputElement).checked,
               })}
           />
-          <span>Unknown</span>
+          <span>包含未知</span>
         </label>
-      </div>
+        </div>
+      </details>
 
       ${props.error
         ? html`<div class="callout danger" style="margin-bottom: 12px;">${props.error}</div>`
@@ -295,7 +417,7 @@ export function renderSessions(props: SessionsProps) {
           <div class="data-table-search">
             <input
               type="text"
-              placeholder="Filter by key, label, kind…"
+              placeholder="搜索记录名、标签或类型…"
               .value=${props.searchQuery}
               @input=${(e: Event) => props.onSearchChange((e.target as HTMLInputElement).value)}
             />
@@ -305,14 +427,14 @@ export function renderSessions(props: SessionsProps) {
         ${props.selectedKeys.size > 0
           ? html`
               <div class="data-table-bulk-bar">
-                <span>${props.selectedKeys.size} selected</span>
-                <button class="btn btn--sm" @click=${props.onDeselectAll}>Unselect</button>
+                <span>已选 ${props.selectedKeys.size} 项</span>
+                <button class="btn btn--sm" @click=${props.onDeselectAll}>取消选择</button>
                 <button
                   class="btn btn--sm danger"
                   ?disabled=${props.loading}
                   @click=${props.onDeleteSelected}
                 >
-                  ${icons.trash} Delete
+                  ${icons.trash} 删除
                 </button>
               </div>
             `
@@ -342,14 +464,14 @@ export function renderSessions(props: SessionsProps) {
                       />`
                     : nothing}
                 </th>
-                ${sortHeader("key", "Key", "data-table-key-col")}
-                <th>Label</th>
-                ${sortHeader("kind", "Kind")} ${sortHeader("updated", "Updated")}
-                ${sortHeader("tokens", "Tokens")}
-                <th>Thinking</th>
-                <th>Fast</th>
-                <th>Verbose</th>
-                <th>Reasoning</th>
+                ${sortHeader("key", "记录", "data-table-key-col")}
+                <th>标签</th>
+                ${sortHeader("kind", "类型")} ${sortHeader("updated", "最近更新")}
+                ${sortHeader("tokens", "用量")}
+                <th>思考</th>
+                <th>快速</th>
+                <th>详细</th>
+                <th>推理</th>
               </tr>
             </thead>
             <tbody>
@@ -360,7 +482,7 @@ export function renderSessions(props: SessionsProps) {
                         colspan="10"
                         style="text-align: center; padding: 48px 16px; color: var(--muted)"
                       >
-                        No sessions found.
+                        没有找到符合条件的记录。
                       </td>
                     </tr>
                   `
@@ -383,8 +505,7 @@ export function renderSessions(props: SessionsProps) {
           ? html`
               <div class="data-table-pagination">
                 <div class="data-table-pagination__info">
-                  ${page * props.pageSize + 1}-${Math.min((page + 1) * props.pageSize, totalRows)}
-                  of ${totalRows} row${totalRows === 1 ? "" : "s"}
+                  共 ${totalRows} 条，当前 ${page * props.pageSize + 1}-${Math.min((page + 1) * props.pageSize, totalRows)}
                 </div>
                 <div class="data-table-pagination__controls">
                   <select
@@ -393,16 +514,14 @@ export function renderSessions(props: SessionsProps) {
                     @change=${(e: Event) =>
                       props.onPageSizeChange(Number((e.target as HTMLSelectElement).value))}
                   >
-                    ${PAGE_SIZES.map((s) => html`<option value=${s}>${s} per page</option>`)}
+                    ${PAGE_SIZES.map((s) => html`<option value=${s}>每页 ${s} 条</option>`)}
                   </select>
-                  <button ?disabled=${page <= 0} @click=${() => props.onPageChange(page - 1)}>
-                    Previous
-                  </button>
+                  <button ?disabled=${page <= 0} @click=${() => props.onPageChange(page - 1)}>上一页</button>
                   <button
                     ?disabled=${page >= totalPages - 1}
                     @click=${() => props.onPageChange(page + 1)}
                   >
-                    Next
+                    下一页
                   </button>
                 </div>
               </div>

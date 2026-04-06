@@ -33,41 +33,41 @@
   --border-strong: #2e3040;
   --border-hover: #3e4050;
   --input: #1e2028;
-  --ring: #ff5c5c;
+  --ring: #d7d9df;
 
-  /* Accent - Punchy signature red */
-  --accent: #ff5c5c;
-  --accent-hover: #ff7070;
-  --accent-muted: #ff5c5c;
-  --accent-subtle: rgba(255, 92, 92, 0.1);
-  --accent-foreground: #fafafa;
-  --accent-glow: rgba(255, 92, 92, 0.2);
-  --primary: #ff5c5c;
-  --primary-foreground: #ffffff;
+  /* Accent - Neutral graphite for Discover */
+  --accent: #d7d9df;
+  --accent-hover: #f2f3f5;
+  --accent-muted: #d7d9df;
+  --accent-subtle: rgba(215, 217, 223, 0.12);
+  --accent-foreground: #101115;
+  --accent-glow: rgba(215, 217, 223, 0.18);
+  --primary: #d7d9df;
+  --primary-foreground: #101115;
 
   /* Secondary */
   --secondary: #161920;
   --secondary-foreground: #f0f0f2;
-  --accent-2: #14b8a6;
-  --accent-2-muted: rgba(20, 184, 166, 0.7);
-  --accent-2-subtle: rgba(20, 184, 166, 0.1);
+  --accent-2: #8f95a1;
+  --accent-2-muted: rgba(143, 149, 161, 0.72);
+  --accent-2-subtle: rgba(143, 149, 161, 0.12);
 
   /* Semantic */
   --ok: #22c55e;
   --ok-muted: rgba(34, 197, 94, 0.75);
   --ok-subtle: rgba(34, 197, 94, 0.08);
-  --destructive: #ef4444;
+  --destructive: #5f6672;
   --destructive-foreground: #fafafa;
   --warn: #f59e0b;
   --warn-muted: rgba(245, 158, 11, 0.75);
   --warn-subtle: rgba(245, 158, 11, 0.08);
-  --danger: #ef4444;
-  --danger-muted: rgba(239, 68, 68, 0.75);
-  --danger-subtle: rgba(239, 68, 68, 0.08);
+  --danger: #5f6672;
+  --danger-muted: rgba(95, 102, 114, 0.72);
+  --danger-subtle: rgba(95, 102, 114, 0.1);
   --info: #3b82f6;
 
   /* Focus */
-  --focus: rgba(255, 92, 92, 0.2);
+  --focus: rgba(215, 217, 223, 0.18);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--ring) 80%, transparent);
   --focus-glow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ring), 0 0 16px var(--accent-glow);
 
@@ -143,35 +143,36 @@
   --border-hover: #aeaeb2;
   --input: #e5e5ea;
 
-  --accent: #dc2626;
-  --accent-hover: #ef4444;
-  --accent-muted: #dc2626;
-  --accent-subtle: rgba(220, 38, 38, 0.08);
+  --ring: #2d3138;
+  --accent: #2d3138;
+  --accent-hover: #17191d;
+  --accent-muted: #2d3138;
+  --accent-subtle: rgba(45, 49, 56, 0.08);
   --accent-foreground: #ffffff;
-  --accent-glow: rgba(220, 38, 38, 0.1);
-  --primary: #dc2626;
+  --accent-glow: rgba(45, 49, 56, 0.1);
+  --primary: #2d3138;
   --primary-foreground: #ffffff;
 
   --secondary: #f1f3f5;
   --secondary-foreground: #3c3c43;
-  --accent-2: #0d9488;
-  --accent-2-muted: rgba(13, 148, 136, 0.75);
-  --accent-2-subtle: rgba(13, 148, 136, 0.08);
+  --accent-2: #5b6270;
+  --accent-2-muted: rgba(91, 98, 112, 0.72);
+  --accent-2-subtle: rgba(91, 98, 112, 0.08);
 
   --ok: #15803d;
   --ok-muted: rgba(21, 128, 61, 0.75);
   --ok-subtle: rgba(21, 128, 61, 0.08);
-  --destructive: #dc2626;
+  --destructive: #4f5561;
   --destructive-foreground: #fafafa;
   --warn: #b45309;
   --warn-muted: rgba(180, 83, 9, 0.75);
   --warn-subtle: rgba(180, 83, 9, 0.08);
-  --danger: #dc2626;
-  --danger-muted: rgba(220, 38, 38, 0.75);
-  --danger-subtle: rgba(220, 38, 38, 0.08);
+  --danger: #4f5561;
+  --danger-muted: rgba(79, 85, 97, 0.72);
+  --danger-subtle: rgba(79, 85, 97, 0.08);
   --info: #2563eb;
 
-  --focus: rgba(220, 38, 38, 0.15);
+  --focus: rgba(45, 49, 56, 0.14);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--ring) 70%, transparent);
   --focus-glow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ring), 0 0 12px var(--accent-glow);
 
@@ -198,17 +199,17 @@
    *   --primary-foreground #fafafa on #e5243b button: 4.6:1 AA ✓
    *   focus-ring at 70% opacity: ≈ 3.4:1 against bg ✓ (non-text 3:1 required)
    */
-  --ring: #e5243b;
-  --accent: #e5243b;
-  --accent-hover: #f03e52;
-  --accent-muted: #e5243b;
-  --accent-subtle: rgba(229, 36, 59, 0.12);
-  --accent-glow: rgba(229, 36, 59, 0.24);
-  --primary: #e5243b;
-  --primary-foreground: #fafafa;
+  --ring: #d8dbe2;
+  --accent: #d8dbe2;
+  --accent-hover: #f5f6f8;
+  --accent-muted: #d8dbe2;
+  --accent-subtle: rgba(216, 219, 226, 0.12);
+  --accent-glow: rgba(216, 219, 226, 0.2);
+  --primary: #d8dbe2;
+  --primary-foreground: #0d0e11;
 
   /* Focus — crimson ring */
-  --focus: rgba(229, 36, 59, 0.2);
+  --focus: rgba(216, 219, 226, 0.18);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--ring) 70%, transparent);
   --focus-glow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ring), 0 0 16px var(--accent-glow);
 
@@ -247,9 +248,9 @@
 
   --secondary: #111113;
   --secondary-foreground: #f0f0f2;
-  --accent-2: #8b1a2b;
-  --accent-2-muted: rgba(139, 26, 43, 0.7);
-  --accent-2-subtle: rgba(139, 26, 43, 0.12);
+  --accent-2: #7f8692;
+  --accent-2-muted: rgba(127, 134, 146, 0.72);
+  --accent-2-subtle: rgba(127, 134, 146, 0.12);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
@@ -268,13 +269,13 @@
    *   --primary-foreground #ffffff on #c41e30 button: 5.0:1 AA ✓
    *   focus-ring at 60% opacity: ≈ 3.2:1 against bg ✓ (non-text 3:1 required)
    */
-  --ring: #c41e30;
-  --accent: #c41e30;
-  --accent-hover: #a8192a;
-  --accent-muted: #c41e30;
-  --accent-subtle: rgba(196, 30, 48, 0.08);
-  --accent-glow: rgba(196, 30, 48, 0.12);
-  --primary: #c41e30;
+  --ring: #262a31;
+  --accent: #262a31;
+  --accent-hover: #17191d;
+  --accent-muted: #262a31;
+  --accent-subtle: rgba(38, 42, 49, 0.08);
+  --accent-glow: rgba(38, 42, 49, 0.12);
+  --primary: #262a31;
   --primary-foreground: #ffffff;
 
   /* Surfaces — cool white with subtle warmth */
@@ -313,9 +314,9 @@
 
   --secondary: #f2f2f5;
   --secondary-foreground: #3a3a42;
-  --accent-2: #7a1420;
-  --accent-2-muted: rgba(122, 20, 32, 0.75);
-  --accent-2-subtle: rgba(122, 20, 32, 0.08);
+  --accent-2: #59606b;
+  --accent-2-muted: rgba(89, 96, 107, 0.72);
+  --accent-2-subtle: rgba(89, 96, 107, 0.08);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
@@ -334,17 +335,17 @@
    *   --primary-foreground #1a1210 on #b47840 button: 5.0:1 AA ✓
    *   focus-ring at 80% opacity: ≈ 3.5:1 against bg ✓ (non-text 3:1 required)
    */
-  --ring: #b47840;
-  --accent: #b47840;
-  --accent-hover: #c8885a;
-  --accent-muted: #b47840;
-  --accent-subtle: rgba(180, 120, 64, 0.16);
-  --accent-glow: rgba(180, 120, 64, 0.24);
-  --primary: #b47840;
-  --primary-foreground: #1a1210;
+  --ring: #cfd2d8;
+  --accent: #cfd2d8;
+  --accent-hover: #eef0f3;
+  --accent-muted: #cfd2d8;
+  --accent-subtle: rgba(207, 210, 216, 0.14);
+  --accent-glow: rgba(207, 210, 216, 0.2);
+  --primary: #cfd2d8;
+  --primary-foreground: #16181c;
 
   /* Focus — match chocolate accent, slightly higher ring opacity for dark bg visibility */
-  --focus: rgba(180, 120, 64, 0.2);
+  --focus: rgba(207, 210, 216, 0.18);
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 3px color-mix(in srgb, var(--ring) 80%, transparent);
   --focus-glow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ring), 0 0 16px var(--accent-glow);
 
@@ -381,9 +382,9 @@
 
   --secondary: #221a16;
   --secondary-foreground: #ece0d8;
-  --accent-2: #a88050;
-  --accent-2-muted: rgba(168, 128, 80, 0.7);
-  --accent-2-subtle: rgba(168, 128, 80, 0.12);
+  --accent-2: #8d939d;
+  --accent-2-muted: rgba(141, 147, 157, 0.72);
+  --accent-2-subtle: rgba(141, 147, 157, 0.12);
 
   --shadow-sm: 0 1px 2px rgba(10, 6, 4, 0.35);
   --shadow-md: 0 4px 16px rgba(10, 6, 4, 0.45);
@@ -402,13 +403,13 @@
    *   --primary-foreground #ffffff on #6e4828 button: 8.0:1 AAA ✓
    *   focus-ring at 70% opacity: ≈ 3.4:1 against parchment bg ✓
    */
-  --ring: #6e4828;
-  --accent: #6e4828;
-  --accent-hover: #5c3c20;
-  --accent-muted: #6e4828;
-  --accent-subtle: rgba(110, 72, 40, 0.12);
-  --accent-glow: rgba(110, 72, 40, 0.16);
-  --primary: #6e4828;
+  --ring: #31353d;
+  --accent: #31353d;
+  --accent-hover: #1c1e23;
+  --accent-muted: #31353d;
+  --accent-subtle: rgba(49, 53, 61, 0.1);
+  --accent-glow: rgba(49, 53, 61, 0.14);
+  --primary: #31353d;
   --primary-foreground: #ffffff;
 
   /* Surfaces — warm parchment tones */
@@ -445,9 +446,9 @@
 
   --secondary: #f0e8e0;
   --secondary-foreground: #4a3828;
-  --accent-2: #6a4e30;
-  --accent-2-muted: rgba(106, 78, 48, 0.75);
-  --accent-2-subtle: rgba(106, 78, 48, 0.1);
+  --accent-2: #666d79;
+  --accent-2-muted: rgba(102, 109, 121, 0.72);
+  --accent-2-subtle: rgba(102, 109, 121, 0.1);
 
   --shadow-sm: 0 1px 2px rgba(60, 40, 20, 0.06);
   --shadow-md: 0 4px 12px rgba(60, 40, 20, 0.08);

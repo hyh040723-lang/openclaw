@@ -99,7 +99,7 @@ export function resolveChatModelSelectState(
     currentOverride,
     defaultModel,
     defaultDisplay,
-    defaultLabel: defaultModel ? `Default (${defaultDisplay})` : "Default model",
+    defaultLabel: defaultModel ? `默认 · ${defaultDisplay}` : "默认模型",
     options: buildChatModelOptions(state.chatModelCatalog ?? [], currentOverride, defaultModel),
   };
 }

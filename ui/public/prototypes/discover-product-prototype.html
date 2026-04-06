@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover 产品原型</title>
+    <style>
+      :root {
+        --bg: #f5f5f1;
+        --panel: rgba(255, 255, 255, 0.78);
+        --panel-strong: #fff;
+        --text: #18181b;
+        --muted: #6b7280;
+        --line: rgba(24, 24, 27, 0.08);
+        --soft: rgba(24, 24, 27, 0.04);
+        --accent: #dbe6dd;
+        --accent-2: #e7e3d7;
+        --radius-xl: 32px;
+        --radius-lg: 24px;
+        --radius-md: 18px;
+        --radius-pill: 999px;
+        --shadow: 0 24px 60px rgba(15, 15, 15, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          "SF Pro Display", "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 28%),
+          linear-gradient(180deg, #fafaf7 0%, #f1f1ec 100%);
+      }
+
+      .frame {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+
+      .sidebar {
+        padding: 22px 16px;
+        border-right: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.38);
+        backdrop-filter: blur(20px);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .brand__logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 14px;
+        background: #111;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 22px;
+      }
+
+      .brand__title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .brand__sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .nav {
+        display: grid;
+        gap: 10px;
+      }
+
+      .nav__item {
+        min-height: 54px;
+        border-radius: 18px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.68);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .nav__item--active {
+        background: linear-gradient(180deg, rgba(219, 230, 221, 0.92), rgba(255, 255, 255, 0.92));
+      }
+
+      .nav__icon {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        background: rgba(24, 24, 27, 0.1);
+      }
+
+      .sidebar__foot {
+        margin-top: 22px;
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.66);
+        border: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .main {
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px 28px;
+      }
+
+      .topbar__title {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+      }
+
+      .topbar__sub {
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .topbar__actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pill {
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.74);
+        display: inline-flex;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .content {
+        padding: 0 28px 32px;
+        display: grid;
+        gap: 26px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        gap: 20px;
+      }
+
+      .card {
+        border-radius: var(--radius-xl);
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(24px);
+      }
+
+      .assistant {
+        padding: 26px;
+        background:
+          linear-gradient(180deg, rgba(219, 230, 221, 0.82), transparent 42%),
+          var(--panel);
+        display: grid;
+        gap: 18px;
+      }
+
+      .assistant__head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .assistant__avatar {
+        width: 58px;
+        height: 58px;
+        border-radius: 22px;
+        background: #111;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        font-weight: 700;
+      }
+
+      .assistant__name {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+      }
+
+      .assistant__status {
+        color: var(--muted);
+        font-size: 14px;
+        margin-top: 4px;
+      }
+
+      .assistant__intro {
+        max-width: 520px;
+        color: var(--muted);
+        line-height: 1.75;
+        font-size: 15px;
+      }
+
+      .assistant__meta {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .mini {
+        min-height: 86px;
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.74);
+        border: 1px solid var(--line);
+        padding: 14px 16px;
+        display: grid;
+        gap: 6px;
+      }
+
+      .mini__label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        font-weight: 700;
+      }
+
+      .mini__value {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .composer {
+        padding: 22px;
+        display: grid;
+        gap: 14px;
+      }
+
+      .composer__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .composer__title {
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .button {
+        min-height: 40px;
+        padding: 0 16px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.8);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        color: var(--text);
+      }
+
+      .button--primary {
+        background: #111;
+        color: #fff;
+      }
+
+      .composer__box {
+        min-height: 180px;
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.72);
+      }
+
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .chip {
+        min-height: 38px;
+        padding: 0 14px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.72);
+        display: inline-flex;
+        align-items: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .section {
+        display: grid;
+        gap: 14px;
+      }
+
+      .section__title {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .feature {
+        min-height: 148px;
+        padding: 18px;
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        background:
+          linear-gradient(180deg, rgba(231, 227, 215, 0.78), transparent 60%),
+          rgba(255, 255, 255, 0.76);
+        display: grid;
+        gap: 10px;
+      }
+
+      .feature__icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 14px;
+        background: rgba(24, 24, 27, 0.08);
+      }
+
+      .feature__title {
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      .feature__body {
+        color: var(--muted);
+        line-height: 1.7;
+        font-size: 14px;
+      }
+
+      .settings {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .setting {
+        min-height: 98px;
+        padding: 18px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.76);
+        display: grid;
+        gap: 8px;
+      }
+
+      .setting__title {
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .setting__body {
+        color: var(--muted);
+        line-height: 1.65;
+        font-size: 14px;
+      }
+
+      .setting--profile {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .setting__avatar {
+        width: 46px;
+        height: 46px;
+        border-radius: 16px;
+        background: #111;
+      }
+
+      @media (max-width: 1200px) {
+        .hero,
+        .cards,
+        .settings {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 920px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand__logo">D</div>
+          <div>
+            <div class="brand__title">Discover</div>
+            <div class="brand__sub">你的桌面智能助手</div>
+          </div>
+        </div>
+
+        <div class="nav">
+          <div class="nav__item nav__item--active"><span class="nav__icon"></span>对话</div>
+          <div class="nav__item"><span class="nav__icon"></span>技能</div>
+          <div class="nav__item"><span class="nav__icon"></span>设置</div>
+        </div>
+
+        <div class="sidebar__foot">这里以后可以显示连接状态、当前模型和简单偏好。</div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <div class="topbar__title">对话</div>
+            <div class="topbar__sub">像在和你的专属助手一起开始做事。</div>
+          </div>
+          <div class="topbar__actions">
+            <div class="pill">模型 · GPT-5</div>
+            <div class="pill">状态 · 就绪</div>
+          </div>
+        </header>
+
+        <section class="content">
+          <section class="hero">
+            <article class="assistant card">
+              <div class="assistant__head">
+                <div class="assistant__avatar">D</div>
+                <div>
+                  <div class="assistant__name">Discover</div>
+                  <div class="assistant__status">今天也可以一起把事情推进一点</div>
+                </div>
+              </div>
+              <div class="assistant__intro">
+                这是你自己的助手页面。你可以给它上传头像、起名字、写一句状态语，让它看起来更像“我的助手”，而不是一个冰冷的系统工具。
+              </div>
+              <div class="assistant__meta">
+                <div class="mini">
+                  <div class="mini__label">当前状态</div>
+                  <div class="mini__value">就绪</div>
+                </div>
+                <div class="mini">
+                  <div class="mini__label">当前模型</div>
+                  <div class="mini__value">GPT-5</div>
+                </div>
+                <div class="mini">
+                  <div class="mini__label">最近对话</div>
+                  <div class="mini__value">3 段</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="composer card">
+              <div class="composer__head">
+                <div class="composer__title">直接告诉 Discover 你想做什么</div>
+                <div class="button">新对话</div>
+              </div>
+              <div class="composer__box"></div>
+              <div class="chips">
+                <div class="chip">整理今天的任务</div>
+                <div class="chip">总结最近的内容</div>
+                <div class="chip">帮我规划下一步</div>
+              </div>
+              <div class="button button--primary">发送</div>
+            </article>
+          </section>
+
+          <section class="section">
+            <div class="section__title">技能</div>
+            <div class="cards">
+              <article class="feature">
+                <div class="feature__icon"></div>
+                <div class="feature__title">内容总结</div>
+                <div class="feature__body">把长内容整理成重点摘要，快速抓住结论。</div>
+              </article>
+              <article class="feature">
+                <div class="feature__icon"></div>
+                <div class="feature__title">文案生成</div>
+                <div class="feature__body">帮你起草回复、说明和更自然的表达。</div>
+              </article>
+              <article class="feature">
+                <div class="feature__icon"></div>
+                <div class="feature__title">任务执行</div>
+                <div class="feature__body">接住你的目标，拆解步骤并持续推进。</div>
+              </article>
+              <article class="feature">
+                <div class="feature__icon"></div>
+                <div class="feature__title">信息整理</div>
+                <div class="feature__body">把零散信息归纳成更容易理解的结构。</div>
+              </article>
+            </div>
+          </section>
+
+          <section class="section">
+            <div class="section__title">设置</div>
+            <div class="settings">
+              <article class="setting setting--profile">
+                <div class="setting__avatar"></div>
+                <div>
+                  <div class="setting__title">头像、名字、状态语</div>
+                  <div class="setting__body">先把它变成“你的助手”，这会是最有趣也最容易理解的一步。</div>
+                </div>
+              </article>
+              <article class="setting">
+                <div class="setting__title">模型</div>
+                <div class="setting__body">选择默认模型，并保留在全局位置快速切换。</div>
+              </article>
+              <article class="setting">
+                <div class="setting__title">外观</div>
+                <div class="setting__body">保持黑白灰为主，必要时加一点很轻的辅助色。</div>
+              </article>
+              <article class="setting">
+                <div class="setting__title">高级设置</div>
+                <div class="setting__body">原始配置、调试项和技术能力都继续往更深层收。</div>
+              </article>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

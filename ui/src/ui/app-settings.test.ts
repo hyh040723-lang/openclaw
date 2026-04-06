@@ -276,11 +276,12 @@ describe("applySettingsFromUrl", () => {
   it("hydrates query token params and strips them from the URL", () => {
     setTestWindowUrl("https://control.example/ui/overview?token=abc123");
     const host = createHost("overview");
-    host.settings.gatewayUrl = "wss://control.example/openclaw";
+    host.settings.gatewayUrl = "wss://gateway.example/openclaw";
 
     applySettingsFromUrl(host);
 
     expect(host.settings.token).toBe("abc123");
+    expect(host.settings.gatewayUrl).toBe("wss://control.example/ui");
     expect(window.location.search).toBe("");
   });
 
@@ -302,12 +303,29 @@ describe("applySettingsFromUrl", () => {
   it("prefers fragment tokens over legacy query tokens when both are present", () => {
     setTestWindowUrl("https://control.example/ui/overview?token=query-token#token=hash-token");
     const host = createHost("overview");
-    host.settings.gatewayUrl = "wss://control.example/openclaw";
+    host.settings.gatewayUrl = "wss://gateway.example/openclaw";
 
     applySettingsFromUrl(host);
 
     expect(host.settings.token).toBe("hash-token");
+    expect(host.settings.gatewayUrl).toBe("wss://control.example/ui");
     expect(window.location.search).toBe("");
+    expect(window.location.hash).toBe("");
+  });
+
+  it("adopts the current dashboard gateway when a tokenized URL is opened with stale settings", () => {
+    setTestWindowUrl("http://127.0.0.1:18789/#token=test-token");
+    const host = createHost("chat");
+    host.settings = {
+      ...host.settings,
+      gatewayUrl: "wss://remote.example/openclaw",
+      token: "",
+    };
+
+    applySettingsFromUrl(host);
+
+    expect(host.settings.gatewayUrl).toBe("ws://127.0.0.1:18789");
+    expect(host.settings.token).toBe("test-token");
     expect(window.location.hash).toBe("");
   });
 

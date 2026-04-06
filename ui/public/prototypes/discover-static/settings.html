@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discover · 设置原型</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="prototype-app">
+      <aside class="prototype-sidebar">
+        <div class="prototype-brand">
+          <div class="prototype-brand__logo">D</div>
+          <div class="prototype-brand__name">Discover</div>
+        </div>
+        <nav class="prototype-nav">
+          <a class="prototype-nav__item" href="./chat.html">
+            <div class="prototype-nav__icon">聊</div>
+            <div class="prototype-nav__label">对话</div>
+          </a>
+          <a class="prototype-nav__item" href="./skills.html">
+            <div class="prototype-nav__icon">技</div>
+            <div class="prototype-nav__label">技能</div>
+          </a>
+          <a class="prototype-nav__item is-active" href="./settings.html">
+            <div class="prototype-nav__icon">设</div>
+            <div class="prototype-nav__label">设置</div>
+          </a>
+        </nav>
+      </aside>
+
+      <section class="prototype-main">
+        <header class="prototype-topbar">
+          <div>
+            <div class="prototype-topbar__title">设置</div>
+            <div class="prototype-topbar__subtitle">把它变成更像你的助手，而不是打开一整页技术配置。</div>
+          </div>
+          <div class="prototype-pill">基础设置优先，高级设置收在后面</div>
+        </header>
+
+        <main class="prototype-main__content">
+          <section class="section-card">
+            <div class="section-title">我的助手</div>
+            <div class="settings-grid" style="margin-top: 14px">
+              <article class="settings-card">
+                <div class="settings-card__head">
+                  <div class="agent-avatar">林</div>
+                  <div>
+                    <div class="settings-card__title">助手资料</div>
+                    <div class="settings-card__body">头像、名字、状态语</div>
+                  </div>
+                </div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">头像</div>
+                    <div class="settings-line__hint">上传一张更像你助手本人的头像</div>
+                  </div>
+                  <div class="ghost-button">上传</div>
+                </div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">名字</div>
+                    <div class="settings-line__hint">林七</div>
+                  </div>
+                  <div class="ghost-button">修改</div>
+                </div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">状态语</div>
+                    <div class="settings-line__hint">随时帮你整理和推进任务</div>
+                  </div>
+                  <div class="ghost-button">修改</div>
+                </div>
+              </article>
+
+              <article class="settings-card">
+                <div class="settings-card__title">模型</div>
+                <div class="settings-card__body">选择默认模型，让对话更符合你的习惯。</div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">当前默认</div>
+                    <div class="settings-line__hint">GPT-5.4</div>
+                  </div>
+                  <div class="ghost-button">切换</div>
+                </div>
+              </article>
+
+              <article class="settings-card">
+                <div class="settings-card__title">外观与偏好</div>
+                <div class="settings-card__body">只保留普通用户最容易理解的设置。</div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">外观</div>
+                    <div class="settings-line__hint">浅色 / 深色 / 跟随系统</div>
+                  </div>
+                  <div class="ghost-button">调整</div>
+                </div>
+                <div class="settings-line">
+                  <div>
+                    <div class="settings-value">通知</div>
+                    <div class="settings-line__hint">任务完成后提醒我</div>
+                  </div>
+                  <div class="ghost-button">调整</div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="section-card">
+            <div class="section-title">高级设置</div>
+            <div class="settings-card" style="margin-top: 14px">
+              <div class="settings-card__title">保留复杂能力，但不在首屏打扰普通用户</div>
+              <div class="settings-card__body">网关、原始配置、环境变量、调试项和系统信息都继续保留，但统一收进更深层。</div>
+              <div>
+                <button class="ghost-button" type="button">打开高级设置入口</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </section>
+    </div>
+  </body>
+  </html>

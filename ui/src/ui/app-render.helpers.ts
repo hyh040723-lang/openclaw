@@ -6,7 +6,7 @@ import { refreshChat } from "./app-chat.ts";
 import { syncUrlWithSessionKey } from "./app-settings.ts";
 import type { AppViewState } from "./app-view-state.ts";
 import { OpenClawApp } from "./app.ts";
-import { createChatModelOverride } from "./chat-model-ref.ts";
+import { createChatModelOverride, formatChatModelDisplay } from "./chat-model-ref.ts";
 import {
   resolveChatModelOverrideValue,
   resolveChatModelSelectState,
@@ -15,7 +15,13 @@ import { refreshVisibleToolsEffectiveForCurrentSession } from "./controllers/age
 import { ChatState, loadChatHistory } from "./controllers/chat.ts";
 import { loadSessions } from "./controllers/sessions.ts";
 import { icons } from "./icons.ts";
-import { iconForTab, pathForTab, titleForTab, type Tab } from "./navigation.ts";
+import {
+  iconForTab,
+  pathForTab,
+  PRIMARY_NAV_TABS,
+  titleForTab,
+  type Tab,
+} from "./navigation.ts";
 import type { ThemeTransitionContext } from "./theme-transition.ts";
 import type { ThemeMode, ThemeName } from "./theme.ts";
 import type { SessionsListResult } from "./types.ts";
@@ -55,6 +61,17 @@ function resetChatStateForSessionSwitch(state: AppViewState, sessionKey: string)
   });
 }
 
+export function activateTab(state: AppViewState, tab: Tab) {
+  if (tab === "chat") {
+    const mainSessionKey = resolveSidebarChatSessionKey(state);
+    if (state.sessionKey !== mainSessionKey) {
+      resetChatStateForSessionSwitch(state, mainSessionKey);
+      void state.loadAssistantIdentity();
+    }
+  }
+  state.setTab(tab);
+}
+
 export function renderTab(state: AppViewState, tab: Tab, opts?: { collapsed?: boolean }) {
   const href = pathForTab(tab, state.basePath);
   const isActive = state.tab === tab;
@@ -75,20 +92,53 @@ export function renderTab(state: AppViewState, tab: Tab, opts?: { collapsed?: bo
           return;
         }
         event.preventDefault();
-        if (tab === "chat") {
-          const mainSessionKey = resolveSidebarChatSessionKey(state);
-          if (state.sessionKey !== mainSessionKey) {
-            resetChatStateForSessionSwitch(state, mainSessionKey);
-            void state.loadAssistantIdentity();
-          }
-        }
-        state.setTab(tab);
+        activateTab(state, tab);
       }}
       title=${titleForTab(tab)}
     >
       <span class="nav-item__icon" aria-hidden="true">${icons[iconForTab(tab)]}</span>
       ${!collapsed ? html`<span class="nav-item__text">${titleForTab(tab)}</span>` : nothing}
     </a>
+  `;
+}
+
+export function renderTopNavigation(state: AppViewState) {
+  return html`
+    <nav class="product-nav" aria-label="主导航">
+      <div class="product-nav__rail">
+        <span class="product-nav__caption">导航</span>
+      </div>
+      <div class="product-nav__primary">
+        ${PRIMARY_NAV_TABS.map((tab) => {
+          const href = pathForTab(tab, state.basePath);
+          const active = state.tab === tab;
+          return html`
+            <a
+              href=${href}
+              class="product-nav__tab ${active ? "product-nav__tab--active" : ""}"
+              aria-current=${active ? "page" : "false"}
+              @click=${(event: MouseEvent) => {
+                if (
+                  event.defaultPrevented ||
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                activateTab(state, tab);
+              }}
+            >
+              <span class="product-nav__tab-icon" aria-hidden="true">${icons[iconForTab(tab)]}</span>
+              <span>${titleForTab(tab)}</span>
+            </a>
+          `;
+        })}
+      </div>
+    </nav>
   `;
 }
 
@@ -132,7 +182,6 @@ function renderCronFilterIcon(hiddenCount: number) {
 
 export function renderChatSessionSelect(state: AppViewState) {
   const sessionGroups = resolveSessionOptionGroups(state, state.sessionKey, state.sessionsResult);
-  const modelSelect = renderChatModelSelect(state);
   return html`
     <div class="chat-controls__session-row">
       <label class="field chat-controls__session">
@@ -162,8 +211,44 @@ export function renderChatSessionSelect(state: AppViewState) {
           )}
         </select>
       </label>
-      ${modelSelect}
     </div>
+  `;
+}
+
+export function renderTopbarModelSwitch(state: AppViewState) {
+  const { currentOverride, defaultModel, defaultDisplay, options } = resolveChatModelSelectState(state);
+  const busy =
+    state.chatLoading || state.chatSending || Boolean(state.chatRunId) || state.chatStream !== null;
+  const disabled =
+    !state.connected || busy || (state.chatModelsLoading && options.length === 0) || !state.client;
+  const currentLabel = currentOverride
+    ? formatChatModelDisplay(currentOverride)
+    : defaultDisplay || "默认模型";
+  return html`
+    <label class="topbar-model-switch ${disabled ? "topbar-model-switch--disabled" : ""}">
+      <span class="topbar-model-switch__label">模型</span>
+      <select
+        class="topbar-model-switch__select"
+        data-topbar-model-select="true"
+        aria-label="当前模型"
+        ?disabled=${disabled}
+        @change=${async (e: Event) => {
+          const next = (e.target as HTMLSelectElement).value.trim();
+          await switchChatModel(state, next);
+        }}
+      >
+        <option value="" ?selected=${currentOverride === ""}>${defaultDisplay ? `默认 · ${defaultDisplay}` : "默认模型"}</option>
+        ${repeat(
+          options,
+          (entry) => entry.value,
+          (entry) =>
+            html`<option value=${entry.value} ?selected=${entry.value === currentOverride}>
+              ${entry.label}
+            </option>`,
+        )}
+      </select>
+      <span class="topbar-model-switch__value" title=${currentLabel}>${currentLabel}</span>
+    </label>
   `;
 }
 
@@ -389,8 +474,8 @@ export function renderChatMobileToggle(state: AppViewState) {
             }
           }
         }}
-        title="Chat settings"
-        aria-label="Chat settings"
+        title="对话设置"
+        aria-label="对话设置"
       >
         <svg
           width="18"
@@ -536,7 +621,7 @@ function renderChatModelSelect(state: AppViewState) {
     <label class="field chat-controls__session chat-controls__model">
       <select
         data-chat-model-select="true"
-        aria-label="Chat model"
+        aria-label="对话模型"
         ?disabled=${disabled}
         @change=${async (e: Event) => {
           const next = (e.target as HTMLSelectElement).value.trim();
@@ -583,7 +668,7 @@ async function switchChatModel(state: AppViewState, nextModel: string) {
   } catch (err) {
     // Roll back so the picker reflects the actual server model.
     state.chatModelOverrides = { ...state.chatModelOverrides, [targetSessionKey]: prevOverride };
-    state.lastError = `Failed to set model: ${String(err)}`;
+    state.lastError = `设置模型失败：${String(err)}`;
   }
 }
 
@@ -623,17 +708,17 @@ export function parseSessionKey(key: string): SessionKeyInfo {
 
   // ── Main session ─────────────────────────────────
   if (key === "main" || key === "agent:main:main") {
-    return { prefix: "", fallbackName: "Main Session" };
+    return { prefix: "", fallbackName: "主会话" };
   }
 
   // ── Subagent ─────────────────────────────────────
   if (key.includes(":subagent:")) {
-    return { prefix: "Subagent:", fallbackName: "Subagent:" };
+    return { prefix: "子代理：", fallbackName: "子代理：" };
   }
 
   // ── Cron job ─────────────────────────────────────
   if (normalized.startsWith("cron:") || key.includes(":cron:")) {
-    return { prefix: "Cron:", fallbackName: "Cron Job:" };
+    return { prefix: "自动化：", fallbackName: "自动化任务：" };
   }
 
   // ── Direct chat  (agent:<x>:<channel>:direct:<id>) ──
@@ -650,13 +735,13 @@ export function parseSessionKey(key: string): SessionKeyInfo {
   if (groupMatch) {
     const channel = groupMatch[1];
     const channelLabel = CHANNEL_LABELS[channel] ?? capitalize(channel);
-    return { prefix: "", fallbackName: `${channelLabel} Group` };
+    return { prefix: "", fallbackName: `${channelLabel} 群组` };
   }
 
   // ── Channel-prefixed legacy keys (e.g. "bluebubbles:g-…") ──
   for (const ch of KNOWN_CHANNEL_KEYS) {
     if (key === ch || key.startsWith(`${ch}:`)) {
-      return { prefix: "", fallbackName: `${CHANNEL_LABELS[ch]} Session` };
+      return { prefix: "", fallbackName: `${CHANNEL_LABELS[ch]} 会话` };
     }
   }
 
@@ -761,7 +846,7 @@ export function resolveSessionOptionGroups(
           `agent:${parsed.agentId.toLowerCase()}`,
           resolveAgentGroupLabel(state, parsed.agentId),
         )
-      : ensureGroup("other", "Other Sessions");
+      : ensureGroup("other", "其他会话");
     const scopeLabel = parsed?.rest?.trim() || key;
     const label = resolveSessionScopedOptionLabel(key, row, parsed?.rest);
     group.options.push({
@@ -908,9 +993,9 @@ const THEME_OPTIONS: ThemeOption[] = [
 
 type ThemeModeOption = { id: ThemeMode; label: string; short: string };
 const THEME_MODE_OPTIONS: ThemeModeOption[] = [
-  { id: "system", label: "System", short: "SYS" },
-  { id: "light", label: "Light", short: "LIGHT" },
-  { id: "dark", label: "Dark", short: "DARK" },
+  { id: "system", label: "跟随系统", short: "系统" },
+  { id: "light", label: "浅色", short: "浅色" },
+  { id: "dark", label: "深色", short: "深色" },
 ];
 
 function currentThemeIcon(theme: ThemeName): string {
@@ -936,7 +1021,7 @@ export function renderTopbarThemeModeToggle(state: AppViewState) {
   };
 
   return html`
-    <div class="topbar-theme-mode" role="group" aria-label="Color mode">
+    <div class="topbar-theme-mode" role="group" aria-label="颜色模式">
       ${THEME_MODE_OPTIONS.map(
         (opt) => html`
           <button
@@ -945,7 +1030,7 @@ export function renderTopbarThemeModeToggle(state: AppViewState) {
               ? "topbar-theme-mode__btn--active"
               : ""}"
             title=${opt.label}
-            aria-label="Color mode: ${opt.label}"
+            aria-label="颜色模式：${opt.label}"
             aria-pressed=${opt.id === state.themeMode}
             @click=${(e: Event) => applyMode(opt.id, e)}
           >
@@ -964,13 +1049,10 @@ export function renderSidebarConnectionStatus(state: AppViewState) {
     : "sidebar-connection-status--offline";
 
   return html`
-    <span
-      class="sidebar-version__status ${toneClass}"
-      role="img"
-      aria-live="polite"
-      aria-label="Gateway status: ${label}"
-      title="Gateway status: ${label}"
-    ></span>
+    <span class="topbar-connection ${toneClass}" aria-live="polite" title="网关状态：${label}">
+      <span class="topbar-connection__dot" aria-hidden="true"></span>
+      <span class="topbar-connection__label">${label}</span>
+    </span>
   `;
 }
 
@@ -1019,11 +1101,11 @@ export function renderThemeToggle(state: AppViewState) {
   };
 
   return html`
-    <div class="theme-orb" aria-label="Theme">
+    <div class="theme-orb" aria-label="主题">
       <button
         type="button"
         class="theme-orb__trigger"
-        title="Theme"
+        title="主题"
         aria-haspopup="menu"
         aria-expanded="false"
         @click=${toggleOpen}
